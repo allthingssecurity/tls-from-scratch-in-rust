@@ -1,0 +1,13 @@
+# The picture under ECB and CTR (section 3.6). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## pixels: 65536 bytes, 4096 blocks of 16
+## for m in ecb ctr; do xxd -p -c 16 pixels.$m | sort -u | wc -l; done
+55
+4096
+## the most repeated blocks under ECB (xxd -p -c 16 pixels.ecb | sort | uniq -c | sort -rn | head -3):
+2379 0a494ca988e82ed8120c994676509ec3
+ 999 b87beca7c4be00282ab60d774fcc22ce
+ 116 67cc5ee6d88381068581c0a3eb7a0c9b
+## the same under CTR:
+   1 fff94e850d67619016141f84379b82ba
+   1 fff6990c3314973542b24db34daf7ce8
+   1 ffea431dddf5962b8c14da34d416cc04

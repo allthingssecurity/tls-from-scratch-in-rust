@@ -1,0 +1,10 @@
+# AES-128-CTR speed, --release (section 3.9). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## Apple M4 Pro
+## cargo run --release --example ctr_speed
+veil aes-128-ctr, 16 MiB per run, 7 runs: median 91.8 MB/s (min 89.0, max 92.7) [95]
+## cargo run --release --example aes_speed (chapter 2, ECB)
+veil aes-128, 16 MiB per run, 7 runs: median 92.6 MB/s (min 92.0, max 93.5) [80]
+openssl speed -evp aes-128-ctr, 16384-byte buffers:
+  with the CPU's AES instructions:    median 18758.9 MB/s (min 18659.8, max 18949.3)
+  without them (OPENSSL_armcap=0): median 426.1 MB/s (min 423.6, max 430.0)
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes

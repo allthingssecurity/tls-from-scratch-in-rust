@@ -3,17 +3,23 @@
 //! copy of what Alice sent in capture-1.bin, capture-2.bin, ...
 //!
 //!   relay LISTEN_PORT TARGET_PORT     (both on 127.0.0.1)
+//!   relay LISTEN_PORT TARGET_PORT --xor POS:HEX
+//!
+//! With --xor the relay plays Mallory (chapter 3): it XORs byte POS of what
+//! Alice sends with the byte HEX, and passes the changed bytes on.
 
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::{env, fs, process, thread};
 
 fn main() {
-    let ports: Vec<u16> =
-        env::args().skip(1).filter_map(|a| a.parse().ok()).collect();
-    let [listen, target] = ports[..] else {
-        eprintln!("usage: relay LISTEN_PORT TARGET_PORT");
-        process::exit(2);
+    let args: Vec<String> = env::args().skip(1).collect();
+    let (listen, target, flip) = match &args[..] {
+        [l, t] => (port(l), port(t), None),
+        [l, t, opt, spec] if opt == "--xor" => {
+            (port(l), port(t), Some(parse_flip(spec)))
+        }
+        _ => usage(),
     };
     // Some systems let a program on every address share the port with
     // us, and the bind below succeeds: first see whether anyone answers.
@@ -38,19 +44,54 @@ fn main() {
             continue;
         };
         // One thread per direction: either side may talk at any time.
-        let back = thread::spawn(move || pass("Bob -> Alice", bob2, alice2));
-        let sent = pass("Alice -> Bob", alice, bob);
+        let back =
+            thread::spawn(move || pass("Bob -> Alice", bob2, alice2, None));
+        let sent = pass("Alice -> Bob", alice, bob, flip);
         let _ = back.join();
         let _ = fs::write(format!("capture-{}.bin", n + 1), sent);
     }
 }
 
+fn usage() -> ! {
+    eprintln!("usage: relay LISTEN_PORT TARGET_PORT [--xor POS:HEX]");
+    process::exit(2);
+}
+
+fn port(s: &str) -> u16 {
+    s.parse().unwrap_or_else(|_| usage())
+}
+
+/// "15:08" means: XOR byte 15 with 0x08.
+fn parse_flip(spec: &str) -> (usize, u8) {
+    let parsed = spec.split_once(':').and_then(|(pos, hex)| {
+        Some((pos.parse().ok()?, u8::from_str_radix(hex, 16).ok()?))
+    });
+    parsed.unwrap_or_else(|| usage())
+}
+
 /// Copy bytes from one side to the other until it closes, printing each
-/// piece as it passes. Returns everything that passed.
-fn pass(label: &str, mut from: TcpStream, mut to: TcpStream) -> Vec<u8> {
+/// piece as it passes. With `flip`, change one byte on the way (Mallory).
+/// Returns everything that passed.
+fn pass(
+    label: &str,
+    mut from: TcpStream,
+    mut to: TcpStream,
+    flip: Option<(usize, u8)>,
+) -> Vec<u8> {
     let mut seen = Vec::new();
     let mut buf = [0u8; 4096];
     while let Ok(n) = from.read(&mut buf) {
+        if let Some((pos, x)) = flip
+            && (seen.len()..seen.len() + n).contains(&pos)
+        {
+            let b = &mut buf[pos - seen.len()];
+            println!(
+                "Mallory: byte {pos}: {:02x} XOR {x:02x} = {:02x}",
+                *b,
+                *b ^ x
+            );
+            *b ^= x;
+        }
         if n == 0 || to.write_all(&buf[..n]).is_err() {
             break;
         }

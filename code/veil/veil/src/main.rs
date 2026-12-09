@@ -5,7 +5,7 @@ use std::process::exit;
 
 const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | decrypt KEYFILE | aes encrypt|decrypt|trace KEYFILE \
-                     | aes sbox | --version";
+                     | aes sbox | ctr KEYFILE NONCE [FIRST] | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -23,6 +23,8 @@ fn main() {
             aes_sbox();
             Ok(())
         }
+        ["ctr", key, nonce] => ctr(key, nonce, "00000000"),
+        ["ctr", key, nonce, first] => ctr(key, nonce, first),
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -129,4 +131,34 @@ fn aes_sbox() {
             .collect();
         println!(" {x:x} {row}");
     }
+}
+
+/// `N` bytes written as 2N hex digits on the command line.
+fn hex_arg<const N: usize>(name: &str, s: &str) -> Result<[u8; N], String> {
+    let bad = || format!("{name} must be {} hex digits, not {s:?}", 2 * N);
+    if s.len() != 2 * N || !s.is_ascii() {
+        return Err(bad());
+    }
+    let mut out = [0u8; N];
+    for (i, b) in out.iter_mut().enumerate() {
+        *b = u8::from_str_radix(&s[2 * i..2 * i + 2], 16).map_err(|_| bad())?;
+    }
+    Ok(out)
+}
+
+/// Read standard input, XOR it with the CTR keystream for this key and
+/// nonce, write standard output. Encrypts and decrypts alike.
+fn ctr(key_file: &str, nonce: &str, first: &str) -> Result<(), String> {
+    let key = read_aes_key(key_file)?;
+    // the starting counter block: the nonce, then the first block number
+    let mut iv = [0u8; 16];
+    iv[..12].copy_from_slice(&hex_arg::<12>("NONCE", nonce)?);
+    iv[12..].copy_from_slice(&hex_arg::<4>("FIRST", first)?);
+    let mut input = Vec::new();
+    io::stdin()
+        .read_to_end(&mut input)
+        .map_err(|e| e.to_string())?;
+    let output =
+        veil::ctr::apply(&key, &iv, &input).map_err(|e| e.to_string())?;
+    io::stdout().write_all(&output).map_err(|e| e.to_string())
 }

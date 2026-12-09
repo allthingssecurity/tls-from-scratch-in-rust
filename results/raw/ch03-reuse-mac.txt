@@ -1,0 +1,23 @@
+# A reused nonce (section 3.7). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## m1: Meet me at the north gate of the park at nine tonight.
+## m2: The password for the office wifi is purple-otter-47.
+## both: veil ctr key.bin 000000000000000000000001 (xxd m1.ctr; xxd m2.ctr)
+00000000: 01cf d074 18ab 290a 31a7 7ac9 d0ac 51f0  ...t..).1.z...Q.
+00000010: f297 c129 7180 7444 744c a0a2 bd28 2509  ...)q.tDtL...(%.
+00000020: 9941 7d9b 156f 68ce 9820 ce8d 350a 4afa  .A}..oh.. ..5.J.
+00000030: 58cf 7fd2 34b0                           X...4.
+00000000: 18c2 d020 48a7 3f59 27bc 28d9 98af 1eec  ... H.?Y'.(.....
+00000010: bd91 dd24 7188 7356 780f aae4 ea35 2b05  ...$q.sVx....5+.
+00000020: 9958 6fc9 0e3a 7bca d42b 8a8c 245e 5be7  .Xo..:{..+..$^[.
+00000030: 1b92 2f94                                ../.
+## cribdrag m1.ctr m2.ctr " the "
+m1 ^ m2: 52 bytes; sliding " the "
+  at 10: "rd fo"
+  at 12: "hw'yo"
+  at 16: "orth "
+  at 28: "wifi "
+  at 31: ",tqwr"
+## cribdrag m1.ctr m2.ctr "Meet me at the north gate of the park at nine tonight." 0
+at 0: "The password for the office wifi is purple-otter-47."
+## m2 under nonce 000000000000000000000002 instead: cribdrag m1.ctr m2b.ctr " the "
+m1 ^ m2: 52 bytes; sliding " the "

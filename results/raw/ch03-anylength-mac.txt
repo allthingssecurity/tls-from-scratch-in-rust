@@ -1,0 +1,6 @@
+# Any length (section 3.5). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## padlock.pgm: 65551 bytes, 4096 blocks and 15 bytes
+## veil ctr key.bin 000000000000000000000001 < padlock.pgm | cmp - <(openssl enc -aes-128-ctr -K 6b9b...0d6b -iv 00000000000000000000000100000000 -in padlock.pgm) && echo identical
+identical
+## veil aes encrypt key.bin < padlock.pgm (chapter 2's ECB):
+veil: error: 65551 bytes is not a whole number of 16-byte blocks
