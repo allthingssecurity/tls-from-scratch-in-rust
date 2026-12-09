@@ -1,0 +1,35 @@
+# Two strangers through the relay, with X25519 (section 7.10). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Bob: printf '%s' 'See you there. Bob' | veil x25519 listen 7001 bob.key
+bob: my public key      de9edb7d7b7dc1b4...
+bob: Alice's public key 8520f0098930a754...
+bob: shared secret      4a5d9d5ba4ce2de1...
+bob: AES key            dead45a1d43d6902aa9240b43c0d75a0
+bob: sent 34 sealed bytes, got 70
+bob: Alice says: "Meet me at the north gate of the park at nine tonight."
+## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil x25519 connect 7000 alice.key
+alice: my public key      8520f0098930a754...
+alice: Bob's public key   de9edb7d7b7dc1b4...
+alice: shared secret      4a5d9d5ba4ce2de1...
+alice: AES key            dead45a1d43d6902aa9240b43c0d75a0
+alice: sent 70 sealed bytes, got 34
+alice: Bob says: "See you there. Bob"
+## the relay (Eve): relay 7000 7001
+relay: listening on 127.0.0.1:7000, passing to 7001
+relay: connection 1
+Alice -> Bob, 32 bytes
+  0000  85 20 f0 09 89 30 a7 54 74 8b 7d dc b4 3e f7 5a  . ...0.Tt.}..>.Z
+  0010  0d bf 3a 0d 26 38 1a f4 eb a4 a9 8e aa 9b 4e 6a  ..:.&8........Nj
+Bob -> Alice, 32 bytes
+  0000  de 9e db 7d 7b 7d c1 b4 d3 5b 61 c2 ec e4 35 37  ...}{}...[a...57
+  0010  3f 83 43 c8 5b 78 67 4d ad fc 7e 14 6f 88 2b 4f  ?.C.[xgM..~.o.+O
+Alice -> Bob, 70 bytes
+  0000  ba fd 99 e9 d2 c5 c9 4f 2c 79 94 07 5f 3d 7c c1  .......O,y.._=|.
+  0010  f2 e9 22 9a af 9c 5b 0c f6 8f de 86 ad 08 5b 45  .."...[.......[E
+  0020  68 11 32 a9 78 ac 0a d8 69 94 2e 8d b0 4c ce 19  h.2.x...i....L..
+  0030  79 c5 c5 ce 5d d9 32 8f 6a 2f 49 2e a5 ba 38 f2  y...].2.j/I...8.
+  0040  0d bd 1e e2 ae 2a                                .....*
+Bob -> Alice, 34 bytes
+  0000  73 38 6f 74 59 4c 32 9c 14 a0 e4 34 3a b5 16 4c  s8otYL2....4:..L
+  0010  f2 0d 3c 6f 24 75 5b 91 0c c6 a8 1c 8c a6 37 e3  ..<o$u[.......7.
+  0020  0b e9                                            ..
+## capture-1.bin, all Alice sent: 102 bytes

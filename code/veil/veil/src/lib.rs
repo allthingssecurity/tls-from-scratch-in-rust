@@ -9,6 +9,8 @@ pub mod hmac;
 pub mod random;
 pub mod sha256;
 pub mod sha384;
+pub mod tinycurve;
+pub mod x25519;
 pub mod xor;
 
 /// The library's version, printed by `veil --version`.

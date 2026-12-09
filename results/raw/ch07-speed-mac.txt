@@ -1,0 +1,19 @@
+# Speed, --release (section 7.10). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Apple M4 Pro
+## cargo run --release --example x25519_speed
+veil x25519, 1000 per run, 7 runs: median 37352 per second, 26.8 us each (min 37311, max 37430) [6a]
+## cargo run --release --example modpow_speed (chapter 6)
+veil, 2048-bit clock,  225-bit private key: median 2.062 ms (min 2.053, max 2.119), 485 per second [de]
+veil, 2048-bit clock,  256-bit private key: median 2.376 ms (min 2.363, max 2.385), 421 per second [1a]
+veil, 2048-bit clock, 2048-bit private key: median 20.405 ms (min 20.345, max 20.652), 49 per second [54]
+## openssl speed -seconds 1 ecdhx25519 (one shared secret per op), 5 runs:
+  median 54636 per second, 18.3 us each (min 54315, max 54985)
+## openssl speed -seconds 1 ffdh2048 (one shared secret per op), 5 runs:
+  median 7463 per second, 134.0 us each (min 7382, max 7480)
+## the walk of section 7.5 at veil's speed: 2^126 additions
+  one X25519 = 255 ladder steps: 9.52e+06 steps per second
+  2^126 steps: 8.9e+30 s = 2.8e+23 years on one core
+  on a billion cores: 2.8e+14 years
+## cargo test --release -- --ignored (RFC 7748, a million rounds)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 35.88s
+  35 s in all, build included

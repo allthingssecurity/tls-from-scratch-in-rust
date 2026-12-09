@@ -1,0 +1,9 @@
+# A random key from openssl genpkey against veil (section 7.9). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## openssl genpkey -algorithm X25519: a fresh random key each run
+## openssl's public key:              78d673134c9d3731b9b20c736935ef29e1a104a9ca1cd9f6aada57e4aca3b975
+## veil x25519 public, same private:  78d673134c9d3731b9b20c736935ef29e1a104a9ca1cd9f6aada57e4aca3b975
+## veil (Alice's test key) with openssl's public key:
+  e660b851ed24705a8cca0937449de41b489e4e1155e15008bf9bd977e14a9e46
+## openssl pkeyutl -derive, openssl's key with veil's public key:
+  e660b851ed24705a8cca0937449de41b489e4e1155e15008bf9bd977e14a9e46
+## equal

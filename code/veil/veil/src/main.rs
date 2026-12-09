@@ -15,7 +15,11 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | gcm send KEYFILE N HEADER \
                      | gcm receive KEYFILE COUNTERFILE | calc \
                      | dh public KEYFILE | dh secret KEYFILE THEIRS \
-                     | dh listen|connect PORT KEYFILE | --version";
+                     | dh listen|connect PORT KEYFILE \
+                     | curve points|add|mul|walk ... \
+                     | x25519 public KEYFILE \
+                     | x25519 secret KEYFILE THEIRS \
+                     | x25519 listen|connect PORT KEYFILE | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -53,6 +57,12 @@ fn main() {
         ["dh", "secret", key, theirs] => dh_secret(key, theirs),
         ["dh", role @ ("listen" | "connect"), port, key] => {
             dh_talk(role, port, key)
+        }
+        ["curve", rest @ ..] => curve(rest),
+        ["x25519", "public", key] => x25519_public(key),
+        ["x25519", "secret", key, theirs] => x25519_secret(key, theirs),
+        ["x25519", role @ ("listen" | "connect"), port, key] => {
+            x25519_talk(role, port, key)
         }
         _ => {
             eprintln!("{USAGE}");
@@ -395,9 +405,45 @@ fn dh_secret(key_file: &str, theirs: &str) -> Result<(), String> {
 }
 
 /// `veil dh listen PORT KEYFILE` (Bob) and `veil dh connect PORT KEYFILE`
-/// (Alice): agree on a key in public, then each side sends one message,
-/// read from standard input, sealed with AES-GCM under that key.
+/// (Alice): agree on a key on the 2048-bit clock, then talk (chapter 6).
 fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
+    let private = read_private(key_file)?;
+    let group = veil::dh::Group::ffdhe2048();
+    let mine = bytes256(&group.public_key(&private));
+    talk(role, port, &mine, &|theirs: &[u8]| {
+        let theirs = veil::bignum::Big::from_be_bytes(theirs);
+        let secret = group.shared_secret(&private, &theirs);
+        secret.map(|s| bytes256(&s)).map_err(|e| e.to_string())
+    })
+}
+
+/// `veil x25519 listen PORT KEYFILE` (Bob) and `veil x25519 connect PORT
+/// KEYFILE` (Alice): the same conversation with X25519 in place of the
+/// 2048-bit clock. Public keys are 32 bytes instead of 256.
+fn x25519_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
+    let private = read_x25519_key(key_file)?;
+    let mine = veil::x25519::public_key(&private);
+    talk(role, port, &mine, &|theirs: &[u8]| {
+        let theirs: [u8; 32] = theirs.try_into().expect("32 bytes");
+        let secret = veil::x25519::shared_secret(&private, &theirs);
+        secret.map(Vec::from).map_err(|e| e.to_string())
+    })
+}
+
+/// A key exchange's last step: the other side's public key in, the shared
+/// secret out.
+type Shared<'a> = &'a dyn Fn(&[u8]) -> Result<Vec<u8>, String>;
+
+/// The conversation of chapter 6, for any key exchange: swap public keys
+/// (each as many bytes as `mine`), compute the shared secret, then each
+/// side sends one message, read from standard input, sealed with AES-GCM
+/// under the key made from it.
+fn talk(
+    role: &str,
+    port: &str,
+    mine: &[u8],
+    shared: Shared,
+) -> Result<(), String> {
     use std::net::{Shutdown, TcpListener, TcpStream};
     let port: u16 = port.parse().map_err(|_| format!("not a port: {port}"))?;
     let (me, them) = match role {
@@ -405,7 +451,6 @@ fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
         _ => ("alice", "Bob"),
     };
     let message = stdin()?;
-    let private = read_private(key_file)?;
     let mut conn = match role {
         "listen" => TcpListener::bind(("127.0.0.1", port))
             .and_then(|l| l.accept())
@@ -415,30 +460,25 @@ fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
     .map_err(|e| format!("port {port}: {e}"))?;
     let io = |e: io::Error| e.to_string();
 
-    // Swap public keys, 256 bytes each: Alice speaks first, Bob answers.
-    let group = veil::dh::Group::ffdhe2048();
-    let mine = group.public_key(&private);
-    let mut theirs = [0u8; veil::dh::LEN];
+    // Swap public keys: Alice speaks first, Bob answers.
+    let mut theirs = vec![0u8; mine.len()];
     if me == "alice" {
-        conn.write_all(&bytes256(&mine)).map_err(io)?;
+        conn.write_all(mine).map_err(io)?;
     }
     conn.read_exact(&mut theirs).map_err(io)?;
     if me == "bob" {
-        conn.write_all(&bytes256(&mine)).map_err(io)?;
+        conn.write_all(mine).map_err(io)?;
     }
-    let theirs = veil::bignum::Big::from_be_bytes(&theirs);
-    let secret = group
-        .shared_secret(&private, &theirs)
-        .map_err(|e| e.to_string())?;
-    let show = |label: &str, n: &veil::bignum::Big| {
-        println!("{me}: {label:<18} {}...", hex(&bytes256(n)[..8]));
+    let secret = shared(&theirs)?;
+    let show = |label: &str, bytes: &[u8]| {
+        println!("{me}: {label:<18} {}...", hex(&bytes[..8]));
     };
-    show("my public key", &mine);
+    show("my public key", mine);
     show(&format!("{them}'s public key"), &theirs);
     show("shared secret", &secret);
 
     // The AES key: the first 16 bytes of the secret's SHA-256.
-    let digest = sha256(&bytes256(&secret));
+    let digest = sha256(&secret);
     let key: [u8; 16] = digest[..16].try_into().expect("32 bytes");
     // One key, two senders: Alice seals with nonce 1, Bob with nonce 2.
     let (send, receive) = if me == "alice" { (1, 2) } else { (2, 1) };
@@ -462,5 +502,81 @@ fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
         got.len()
     );
     println!("{me}: {them} says: {:?}", String::from_utf8_lossy(&opened));
+    Ok(())
+}
+
+/// The tiny curve of chapter 7, y^2 = x^3 + 2x + 2 on the 17-hour clock.
+fn curve(args: &[&str]) -> Result<(), String> {
+    use veil::tinycurve::{Curve, Point};
+    let c = Curve::SEVENTEEN;
+    let point = |s: &str| -> Result<Point, String> {
+        let bad = || format!("not a point of the curve: {s}");
+        let (x, y) = s.split_once(',').ok_or_else(bad)?;
+        let (x, y) =
+            (x.parse().map_err(|_| bad())?, y.parse().map_err(|_| bad())?);
+        if x >= c.p || y >= c.p || !c.contains(x, y) {
+            return Err(bad());
+        }
+        Ok(Point::At(x, y))
+    };
+    match args {
+        ["points"] => {
+            let pts = c.points();
+            println!("{} points: zero and {} more", pts.len(), pts.len() - 1);
+            for row in pts[1..].chunks(9) {
+                let row: Vec<String> =
+                    row.iter().map(|p| p.to_string()).collect();
+                println!("  {}", row.join(" "));
+            }
+        }
+        ["add", one, two] => {
+            let (one, two) = (point(one)?, point(two)?);
+            println!("{one} + {two} = {}", c.add(one, two));
+        }
+        ["mul", k, pt] => {
+            let k: u64 = k.parse().map_err(|_| format!("not a number: {k}"))?;
+            let pt = point(pt)?;
+            println!("{k} * {pt} = {}", c.mul(k, pt));
+        }
+        ["walk", pt] => {
+            let pt = point(pt)?;
+            println!("P = {pt}");
+            for (i, q) in c.walk(pt).iter().enumerate() {
+                println!("{:2}P = {q}", i + 1);
+            }
+        }
+        _ => {
+            return Err(
+                "curve points | add X,Y X,Y | mul K X,Y | walk X,Y".into()
+            );
+        }
+    }
+    Ok(())
+}
+
+/// An X25519 key: a file of exactly 32 bytes.
+fn read_x25519_key(key_file: &str) -> Result<[u8; 32], String> {
+    let key =
+        std::fs::read(key_file).map_err(|e| format!("{key_file}: {e}"))?;
+    let n = key.len();
+    key.try_into()
+        .map_err(|_| format!("{key_file}: an X25519 key is 32 bytes, not {n}"))
+}
+
+/// Print the X25519 public key of a private key file, in hex.
+fn x25519_public(key_file: &str) -> Result<(), String> {
+    let key = read_x25519_key(key_file)?;
+    println!("{}", hex(&veil::x25519::public_key(&key)));
+    Ok(())
+}
+
+/// Print the shared secret of a private key file and the other side's
+/// public key (64 hex digits).
+fn x25519_secret(key_file: &str, theirs: &str) -> Result<(), String> {
+    let key = read_x25519_key(key_file)?;
+    let theirs = hex_arg::<32>("THEIR_PUBLIC", theirs)?;
+    let secret = veil::x25519::shared_secret(&key, &theirs)
+        .map_err(|e| e.to_string())?;
+    println!("{}", hex(&secret));
     Ok(())
 }

@@ -1,0 +1,29 @@
+# Mallory in the middle (section 7.11). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Mallory: relay 7000 7001 --mallory mallory.key north south
+relay: listening on 127.0.0.1:7000, passing to 7001
+Mallory: my public key       cc2a4c72813b54ac...
+relay: connection 1
+Mallory: Alice's public key  8520f0098930a754...
+Mallory: Bob's public key    de9edb7d7b7dc1b4...
+Mallory: AES key with Alice  efc291dd0f4ab5ff07324de1aa4d0f43
+Mallory: AES key with Bob    1757dce67a5f6b7b37ea15d3dc745bd2
+Mallory: Alice says          "Meet me at the north gate of the park at nine tonight."
+Mallory: Bob gets            "Meet me at the south gate of the park at nine tonight."
+Mallory: Bob says            "See you there. Bob"
+Mallory: Alice gets          "See you there. Bob"
+## Bob: printf '%s' 'See you there. Bob' | veil x25519 listen 7001 bob.key
+bob: my public key      de9edb7d7b7dc1b4...
+bob: Alice's public key cc2a4c72813b54ac...
+bob: shared secret      c55cdde7e500f08a...
+bob: AES key            1757dce67a5f6b7b37ea15d3dc745bd2
+bob: sent 34 sealed bytes, got 70
+bob: Alice says: "Meet me at the south gate of the park at nine tonight."
+## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil x25519 connect 7000 alice.key
+alice: my public key      8520f0098930a754...
+alice: Bob's public key   cc2a4c72813b54ac...
+alice: shared secret      239c8dc1501a66b1...
+alice: AES key            efc291dd0f4ab5ff07324de1aa4d0f43
+alice: sent 70 sealed bytes, got 34
+alice: Bob says: "See you there. Bob"
+## Mallory's public key: veil x25519 public mallory.key
+cc2a4c72813b54ac52337633509be92f2f2ae53ae6a67df11c69d1dea58a5b30
