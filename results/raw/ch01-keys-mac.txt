@@ -1,0 +1,17 @@
+# Keys from the OS (section 1.4). Random on purpose: these differ. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## veil keygen 64 key.bin && xxd key.bin | head -2 (first time)
+00000000: 573c 78ec e06b 2898 5621 4d4b b1ee 1c67  W<x..k(.V!MK...g
+00000010: 30d6 c9db c54f ec44 c057 5680 d052 e23b  0....O.D.WV..R.;
+## veil keygen 64 key.bin && xxd key.bin | head -2 (second time)
+00000000: 456c a431 01bb d463 acff bdf0 7880 9494  El.1...c....x...
+00000010: 40ab a7c5 4393 f346 a488 eb30 42e5 ba45  @...C..F...0B..E
+## the fixed test key the rest of the run uses (xxd key.bin):
+00000000: 6b9b 22dc d216 cbde 8d7b 2a28 4522 0d6b  k."......{*(E".k
+00000010: f6c1 19c9 8b16 69d9 e244 a844 792f 09c5  ......i..D.Dy/..
+00000020: 5a1f 20e0 ef00 a560 71ce 3737 3290 73f6  Z. ....`q.772.s.
+00000030: 744f 8d1e 1129 dde3 136e ca16 123b db09  tO...)...n...;..
+## veil --version
+veil 0.1.0
+## a key shorter than the message:
+veil: error: key too short: 10 bytes for 35
+(exit status 1)

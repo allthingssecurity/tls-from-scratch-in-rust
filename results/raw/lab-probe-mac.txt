@@ -1,0 +1,221 @@
+# Lab probe, the Mac. 2026-12-09 (sites probed 11:26 IST = 05:56 UTC). Machine: Mac16,8 (MacBook Pro), Apple M4 Pro, 12 cores, 48 GiB
+
+## Tools
+macOS: 27.2.1 (26B131), arm64
+rustc (pinned, code/veil/rust-toolchain.toml): rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo: cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustup: rustup 1.29.3 (edbc831ce 2026-11-02); installed toolchains: stable-aarch64-apple-darwin (active, default) 1.97.0-aarch64-apple-darwin 1.99.1-aarch64-apple-darwin 1.100.1-aarch64-apple-darwin 
+  (1.100.1 is the newest stable installed; the 'stable' alias here is older: rustc 1.95.0 (59807616e 2026-04-14))
+python3: Python 3.15.2
+limactl: limactl version 2.2.0
+free disk: 21Gi
+
+## openssl
+/usr/bin/openssl: LibreSSL 3.3.6   <- LibreSSL, not used by the book
+Homebrew openssl@3 (keg-only, already installed, ~39 MiB): OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)
+  path: $(brew --prefix openssl@3)/bin/openssl (here ~/homebrew/opt/openssl@3/bin/openssl); env.sh OPENSSL
+  first 'openssl' on PATH: Homebrew openssl@4: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)  <- not pinned (Ubuntu 24.04's apt is expected to have 3.0.x; the Linux box records it)
+  options the book needs, all present in 3.6.2: s_server -tls1_3, s_client -tls1_3 -msg -keylogfile,
+  verify, x509 -text, asn1parse, ecparam, req, genpkey, pkeyutl, dgst, kdf (HKDF, TLS13-KDF), mac
+
+## curl
+curl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0
+Release-Date: 2024-03-27
+Protocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt pop3 pop3s rtsp smb smbs smtp smtps telnet tftp
+Features: alt-svc AsynchDNS GSS-API HSTS HTTP2 HTTPS-proxy IPv6 Kerberos Largefile libz MultiSSL NTLM SPNEGO SSL threadsafe UnixSockets
+Notes (curl -v against https://example.com):
+  default backend is LibreSSL 3.3.6 (MultiSSL; CURL_SSL_BACKEND=secure-transport also works and returned 200):
+    "SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256", CAfile: /etc/ssl/cert.pem (123 certificates)
+  `curl --tlsv1.3 https://example.com` exits 4 on Apple's curl (option not supported by this build): the book
+    must not use --tlsv1.3 with Apple's curl; plain curl already negotiates TLS 1.3. For veil's own CA (chapter
+    11) use --cacert.
+
+## The Mac's trust store
+security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > roots.pem
+  -> 151 root certificates (PEM). Key types (openssl x509 -text):
+    66 Public-Key:(4096bit)
+    42 Public-Key:(384bit) ASN1OID:secp384r1
+    39 Public-Key:(2048bit)
+     3 Public-Key:(256bit) ASN1OID:prime256v1
+     1 Public-Key:(521bit) ASN1OID:secp521r1
+  Self-signatures:
+    53 SignatureAlgorithm:sha256WithRSAEncryption
+    39 SignatureAlgorithm:ecdsa-with-SHA384
+    27 SignatureAlgorithm:sha384WithRSAEncryption
+    23 SignatureAlgorithm:sha1WithRSAEncryption
+     6 SignatureAlgorithm:ecdsa-with-SHA256
+     2 SignatureAlgorithm:sha512WithRSAEncryption
+     1 SignatureAlgorithm:ecdsa-with-SHA512
+  The roots the four sites chain to are all present: GTS Root R1 (RSA 4096), GTS Root R4 (P-384),
+  SSL.com TLS RSA Root CA 2022, SSL.com TLS ECC Root CA 2022 (P-384), Sectigo Public Server Authentication
+  Root R46 (RSA 4096) and E46 (P-384); also the cross-signers GlobalSign Root CA, USERTrust RSA/ECC.
+
+## The real sites (chapter 11), openssl 3.6.2 s_client -tls1_3, from the Mac
+Runs per site ($OPENSSL s_client -connect HOST:443 -servername HOST -tls1_3 ... </dev/null):
+  suite: -ciphersuites TLS_AES_128_GCM_SHA256      group: -groups x25519
+  veil:  both, plus -showcerts (what veil will offer, with openssl's default signature algorithms)
+  ecdsa: both, -sigalgs ecdsa_secp256r1_sha256     rsa: both, -sigalgs rsa_pss_rsae_sha256:rsa_pkcs1_sha256
+  default: no restriction
+
+### example.com
+  suite:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Negotiated TLS1.3 group: X25519MLKEM768 | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  group:   TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  veil:    TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  ecdsa:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  rsa:     TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: rsa_pss_rsae_sha256 | Server public key is 2048 bit | Verify return code: 0 (ok)
+  default: TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384 | Negotiated TLS1.3 group: X25519MLKEM768 | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  chain as sent (veil run, 4 certificates):
+     0 s:CN=example.com
+       i:C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing ECC CA 3
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+     1 s:C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing ECC CA 3
+       i:C=US, O=SSL Corporation, CN=SSL.com TLS Transit ECC CA R2
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+     2 s:C=US, O=SSL Corporation, CN=SSL.com TLS Transit ECC CA R2
+       i:C=US, O=SSL Corporation, CN=SSL.com TLS ECC Root CA 2022
+       a:PKEY: EC, (secp384r1); sigalg: ecdsa-with-SHA384
+     3 s:C=US, O=SSL Corporation, CN=SSL.com TLS ECC Root CA 2022
+       i:C=GB, ST=Greater Manchester, L=Salford, O=Comodo CA Limited, CN=AAA Certificate Services
+       a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+  chain as sent (rsa run, 4 certificates):
+     0 s:CN=example.com
+       i:C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing RSA CA 3
+       a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+     1 s:C=US, O=SSL Corporation, CN=Cloudflare TLS Issuing RSA CA 3
+       i:C=US, O=SSL Corporation, CN=SSL.com TLS Transit RSA CA R2
+       a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+     2 s:C=US, O=SSL Corporation, CN=SSL.com TLS Transit RSA CA R2
+       i:C=US, O=SSL Corporation, CN=SSL.com TLS RSA Root CA 2022
+       a:PKEY: RSA, 4096 (bit); sigalg: sha256WithRSAEncryption
+     3 s:C=US, O=SSL Corporation, CN=SSL.com TLS RSA Root CA 2022
+       i:C=GB, ST=Greater Manchester, L=Salford, O=Comodo CA Limited, CN=AAA Certificate Services
+       a:PKEY: RSA, 4096 (bit); sigalg: sha256WithRSAEncryption
+
+### cloudflare.com
+  suite:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Negotiated TLS1.3 group: X25519MLKEM768 | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  group:   TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  veil:    TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  ecdsa:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  rsa:     TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: rsa_pss_rsae_sha256 | Server public key is 2048 bit | Verify return code: 0 (ok)
+  default: TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384 | Negotiated TLS1.3 group: X25519MLKEM768 | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  chain as sent (veil run, 3 certificates):
+     0 s:CN=cloudflare.com
+       i:C=US, O=Google Trust Services, CN=WE1
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+     1 s:C=US, O=Google Trust Services, CN=WE1
+       i:C=US, O=Google Trust Services LLC, CN=GTS Root R4
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+     2 s:C=US, O=Google Trust Services LLC, CN=GTS Root R4
+       i:C=BE, O=GlobalSign nv-sa, OU=Root CA, CN=GlobalSign Root CA
+       a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+  chain as sent (rsa run, 3 certificates):
+     0 s:CN=cloudflare.com
+       i:C=US, O=Google Trust Services, CN=WR1
+       a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+     1 s:C=US, O=Google Trust Services, CN=WR1
+       i:C=US, O=Google Trust Services LLC, CN=GTS Root R1
+       a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+     2 s:C=US, O=Google Trust Services LLC, CN=GTS Root R1
+       i:C=BE, O=GlobalSign nv-sa, OU=Root CA, CN=GlobalSign Root CA
+       a:PKEY: RSA, 4096 (bit); sigalg: sha256WithRSAEncryption
+
+### www.google.com
+  suite:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Negotiated TLS1.3 group: X25519MLKEM768 | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  group:   TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  veil:    TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  ecdsa:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  rsa:     TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: rsa_pss_rsae_sha256 | Server public key is 2048 bit | Verify return code: 0 (ok)
+  default: TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384 | Negotiated TLS1.3 group: X25519MLKEM768 | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  chain as sent (veil run, 3 certificates):
+     0 s:CN=www.google.com
+       i:C=US, O=Google Trust Services, CN=WE2
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+     1 s:C=US, O=Google Trust Services, CN=WE2
+       i:C=US, O=Google Trust Services LLC, CN=GTS Root R4
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+     2 s:C=US, O=Google Trust Services LLC, CN=GTS Root R4
+       i:C=BE, O=GlobalSign nv-sa, OU=Root CA, CN=GlobalSign Root CA
+       a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+  chain as sent (rsa run, 3 certificates):
+     0 s:CN=www.google.com
+       i:C=US, O=Google Trust Services, CN=WR2
+       a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+     1 s:C=US, O=Google Trust Services, CN=WR2
+       i:C=US, O=Google Trust Services LLC, CN=GTS Root R1
+       a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+     2 s:C=US, O=Google Trust Services LLC, CN=GTS Root R1
+       i:C=BE, O=GlobalSign nv-sa, OU=Root CA, CN=GlobalSign Root CA
+       a:PKEY: RSA, 4096 (bit); sigalg: sha256WithRSAEncryption
+
+### github.com
+  suite:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  group:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  veil:    TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  ecdsa:   TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  rsa:     TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: rsa_pss_rsae_sha256 | Server public key is 4096 bit | Verify return code: 0 (ok)
+  default: TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256 | Peer Temp Key: X25519, 253 bits | Peer signature type: ecdsa_secp256r1_sha256 | Server public key is 256 bit | Verify return code: 0 (ok)
+  chain as sent (veil run, 3 certificates):
+     0 s:CN=github.com
+       i:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV E36
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+     1 s:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV E36
+       i:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root E46
+       a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+     2 s:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root E46
+       i:C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority
+       a:PKEY: EC, (secp384r1); sigalg: ecdsa-with-SHA384
+  chain as sent (rsa run, 3 certificates):
+     0 s:CN=github.com
+       i:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV R36
+       a:PKEY: RSA, 4096 (bit); sigalg: sha256WithRSAEncryption
+     1 s:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV R36
+       i:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46
+       a:PKEY: RSA, 3072 (bit); sigalg: sha384WithRSAEncryption
+     2 s:C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46
+       i:C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority
+       a:PKEY: RSA, 4096 (bit); sigalg: sha384WithRSAEncryption
+
+## Summary for veil (what it must verify)
+| Site | TLS 1.3 + TLS_AES_128_GCM_SHA256 alone | X25519 alone | Leaf key (default / RSA-only offer) | CertificateVerify (default / RSA-only) | Chain sent |
+|---|---|---|---|---|---|
+| example.com | yes | yes | ECDSA P-256 / RSA 2048 | ecdsa_secp256r1_sha256 / rsa_pss_rsae_sha256 | 4 (leaf, 2 intermediates, cross-signed root) |
+| cloudflare.com | yes | yes | ECDSA P-256 / RSA 2048 | ecdsa_secp256r1_sha256 / rsa_pss_rsae_sha256 | 3 (leaf, intermediate, cross-signed root) |
+| www.google.com | yes | yes | ECDSA P-256 / RSA 2048 | ecdsa_secp256r1_sha256 / rsa_pss_rsae_sha256 | 3 (leaf, intermediate, cross-signed root) |
+| github.com | yes | yes | ECDSA P-256 / RSA 4096 | ecdsa_secp256r1_sha256 / rsa_pss_rsae_sha256 | 3 (leaf, intermediate, cross-signed root) |
+
+All four negotiate TLS 1.3 with TLS_AES_128_GCM_SHA256 when it is the only suite offered, and X25519 when it is
+the only group offered (with openssl's default list, three of them pick the hybrid X25519MLKEM768, chapter 12).
+openssl verified every chain against its default store (Verify return code: 0).
+
+Finding (decides what veil must verify): every site's ECDSA chain has an intermediate signed by a P-384 root with
+ecdsa-with-SHA384 (GTS Root R4, SSL.com TLS Transit ECC CA R2 signed by SSL.com TLS ECC Root CA 2022, Sectigo
+Root E46). So ECDSA P-256 alone cannot verify any of the four default chains to a Mac root: that needs P-384 and
+SHA-384 too. If veil offers only RSA signature algorithms (rsa_pss_rsae_sha256, rsa_pkcs1_sha256), every site
+sends an all-RSA chain: example.com, cloudflare.com and www.google.com sign with sha256WithRSAEncryption
+(PKCS #1 v1.5 + SHA-256) all the way to a Mac root; github.com's RSA chain uses sha384WithRSAEncryption, so it
+needs SHA-384. CertificateVerify is then rsa_pss_rsae_sha256 (RSA-PSS + SHA-256) on all four.
+Options for the lead: (a) veil offers RSA-only signature algorithms, verifies PKCS #1 v1.5 and PSS, and adds
+SHA-384 (a small variant of SHA-512) for github.com; or (b) add P-384 (same code as P-256 with other constants,
+if the curve code is generic) plus SHA-384, and keep ECDSA as the default. Either way SHA-384 is needed for
+github.com.
+
+## Test vector sources (all reachable 2026-12-09; pinned in code/lab/env.sh)
+AES (FIPS-197, Appendix A and C): https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf
+AES known answers (NIST CAVP KAT_AES.zip): https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/aes/KAT_AES.zip
+CTR (SP 800-38A, F.5): https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf
+CTR worked example: https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/AES_CTR.pdf
+GCM (SP 800-38D, the specification): https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf
+GCM worked example: https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/AES_GCM.pdf
+GCM test vectors (NIST CAVP gcmtestvectors.zip): https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip
+SHA-256 (FIPS 180-4): https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+SHA-256 worked example: https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/SHA256.pdf
+SHA test vectors (NIST CAVP shabytetestvectors.zip): https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/shabytetestvectors.zip
+HMAC (RFC 4231): https://www.rfc-editor.org/rfc/rfc4231
+HKDF (RFC 5869, Appendix A): https://www.rfc-editor.org/rfc/rfc5869
+Diffie-Hellman groups (RFC 7919): https://www.rfc-editor.org/rfc/rfc7919
+X25519 (RFC 7748, 5.2 and 6.1): https://www.rfc-editor.org/rfc/rfc7748
+RSA (RFC 8017): https://www.rfc-editor.org/rfc/rfc8017
+ECDSA deterministic (RFC 6979, A.2.5): https://www.rfc-editor.org/rfc/rfc6979
+X.509 (RFC 5280): https://www.rfc-editor.org/rfc/rfc5280
+TLS 1.3 (RFC 8446) and traces (RFC 8448): https://www.rfc-editor.org/rfc/rfc8446 https://www.rfc-editor.org/rfc/rfc8448
+Wycheproof (optional): https://github.com/C2SP/wycheproof

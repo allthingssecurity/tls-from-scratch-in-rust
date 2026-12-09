@@ -1,0 +1,7 @@
+# build outputs and local environments
+target/
+.venv/
+__pycache__/
+.DS_Store
+code/lab/cache/
+code/lab/out/

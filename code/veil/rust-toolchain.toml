@@ -1,0 +1,8 @@
+# The compiler every chapter is built and tested with: stable Rust, the
+# version on the author's Mac. rustup reads this file and installs the
+# toolchain the first time cargo runs in this folder. code/lab/env.sh (RUST)
+# names the same version.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

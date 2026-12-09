@@ -1,0 +1,14 @@
+# veil: a TLS 1.3 library written from scratch, with no dependencies at all.
+# One crate, `veil` (code/veil/veil/): the library every chapter grows, and a
+# small `veil` command that runs it.
+[workspace]
+resolver = "3"
+members = ["veil"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[profile.release]
+debug = "line-tables-only"
