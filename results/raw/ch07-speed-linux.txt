@@ -1,0 +1,19 @@
+# Speed, --release (section 7.10). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## aarch64, 2 CPUs
+## cargo run --release --example x25519_speed
+veil x25519, 1000 per run, 7 runs: median 36690 per second, 27.3 us each (min 36293, max 37217) [6a]
+## cargo run --release --example modpow_speed (chapter 6)
+veil, 2048-bit clock,  225-bit private key: median 1.831 ms (min 1.805, max 1.849), 546 per second [de]
+veil, 2048-bit clock,  256-bit private key: median 2.105 ms (min 2.091, max 2.123), 475 per second [1a]
+veil, 2048-bit clock, 2048-bit private key: median 18.574 ms (min 18.349, max 18.659), 54 per second [54]
+## openssl speed -seconds 1 ecdhx25519 (one shared secret per op), 5 runs:
+  median 52892 per second, 18.9 us each (min 42989, max 53321)
+## openssl speed -seconds 1 ffdh2048 (one shared secret per op), 5 runs:
+  median 7347 per second, 136.1 us each (min 7334, max 7383)
+## the walk of section 7.5 at veil's speed: 2^126 additions
+  one X25519 = 255 ladder steps: 9.36e+06 steps per second
+  2^126 steps: 9.1e+30 s = 2.9e+23 years on one core
+  on a billion cores: 2.9e+14 years
+## cargo test --release -- --ignored (RFC 7748, a million rounds)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 34.59s
+  36 s in all, build included

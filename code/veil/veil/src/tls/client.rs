@@ -129,7 +129,7 @@ fn handshake(
     // 6. here's proof we saw the same conversation
     let msg = c.expect(hs::FINISHED, log)?;
     let expected = verify_data(&schedule.server_handshake, &transcript.hash());
-    if msg[4..] != expected {
+    if !crate::ct::eq(&msg[4..], &expected) {
         return fail(alert::DECRYPT_ERROR, "server Finished is wrong");
     }
     transcript.add(&msg);

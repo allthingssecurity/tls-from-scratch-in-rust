@@ -1,0 +1,10 @@
+# AES-128-CTR speed, --release (section 3.9). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## aarch64, 2 CPUs
+## cargo run --release --example ctr_speed
+veil aes-128-ctr, 16 MiB per run, 7 runs: median 79.3 MB/s (min 79.2, max 79.8) [95]
+## cargo run --release --example aes_speed (chapter 2, ECB)
+veil aes-128, 16 MiB per run, 7 runs: median 81.2 MB/s (min 80.7, max 81.7) [80]
+openssl speed -evp aes-128-ctr, 16384-byte buffers:
+  with the CPU's AES instructions:    median 18693.5 MB/s (min 18315.9, max 18801.6)
+  without them (OPENSSL_armcap=0): median 408.6 MB/s (min 395.7, max 413.8)
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes

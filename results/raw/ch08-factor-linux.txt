@@ -1,0 +1,8 @@
+# Trying every divisor, --release (section 8.3). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## aarch64, 2 CPUs
+## cargo run --release --example factor_time
+n = 4611685975477714963 (62 bits)
+run 1: found 2147483629 after 1073741814 tries in 0.59 s (1813 million tries per second)
+run 2: found 2147483629 after 1073741814 tries in 0.62 s (1732 million tries per second)
+run 3: found 2147483629 after 1073741814 tries in 0.61 s (1750 million tries per second)
+2048 bits: about 2^1023 tries at 1750 million per second = 10^291 years

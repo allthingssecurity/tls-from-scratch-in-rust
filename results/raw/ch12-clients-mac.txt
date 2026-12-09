@@ -1,0 +1,31 @@
+# What the clients here offer, seen by openssl s_server -trace. mac: Darwin 27.2.0, arm64, Apple M4 Pro; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09T08:00Z
+## curl: curl -sk https://127.0.0.1:8443/
+    ClientHello, Length=292
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+        extension_type=supported_groups(10), length=10
+          ecdh_x25519 (29)
+          secp256r1 (P-256) (23)
+          secp384r1 (P-384) (24)
+          secp521r1 (P-521) (25)
+## openssl: openssl s_client -connect 127.0.0.1:8443
+    ClientHello, Length=1513
+        extension_type=supported_groups(10), length=18
+          X25519MLKEM768 (4588)
+          ecdh_x25519 (29)
+          secp256r1 (P-256) (23)
+          ecdh_x448 (30)
+          secp384r1 (P-384) (24)
+          secp521r1 (P-521) (25)
+          ffdhe2048 (256)
+          ffdhe3072 (257)
+            NamedGroup: X25519MLKEM768 (4588)
+            key_exchange:  (len=1216)
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+## veil: veil get https://127.0.0.1:8443/ srv.pem
+    ClientHello, Length=183
+        extension_type=supported_groups(10), length=4
+          ecdh_x25519 (29)
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)

@@ -1,0 +1,63 @@
+# Two strangers through the relay (section 6.10). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## Bob: printf '%s' 'See you there. Bob' | veil dh listen 7001 bob.key
+bob: my public key      cee8e7eaeb89c34d...
+bob: Alice's public key dfdb46615cff94f0...
+bob: shared secret      ec0a6feadb02bfae...
+bob: AES key            496857cedbd3e983f6d48f6157b5e06d
+bob: sent 34 sealed bytes, got 70
+bob: Alice says: "Meet me at the north gate of the park at nine tonight."
+## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil dh connect 7000 alice.key
+alice: my public key      dfdb46615cff94f0...
+alice: Bob's public key   cee8e7eaeb89c34d...
+alice: shared secret      ec0a6feadb02bfae...
+alice: AES key            496857cedbd3e983f6d48f6157b5e06d
+alice: sent 70 sealed bytes, got 34
+alice: Bob says: "See you there. Bob"
+## the relay (Eve): relay 7000 7001
+relay: listening on 127.0.0.1:7000, passing to 7001
+relay: connection 1
+Alice -> Bob, 256 bytes
+  0000  df db 46 61 5c ff 94 f0 fd dc d1 41 e3 52 d1 80  ..Fa\......A.R..
+  0010  d7 5a 60 15 b7 7e f0 05 55 7a a1 4b 9c 0a 74 9e  .Z`..~..Uz.K..t.
+  0020  41 36 59 76 c9 a4 00 4f 59 d4 57 1c 04 d1 1a 47  A6Yv...OY.W....G
+  0030  8e 9f 96 08 a4 b7 b0 ce b8 52 0f 09 94 c0 25 4f  .........R....%O
+  0040  cd 43 a4 b1 c0 23 2c 80 ca 4b e5 8c 14 66 1b 17  .C...#,..K...f..
+  0050  bc f1 b7 7a d8 dc 1e 86 b3 2a 2c ca f4 7d 80 51  ...z.....*,..}.Q
+  0060  62 0f 77 46 fc 5f 61 b3 b6 b8 67 f8 02 a9 aa e0  b.wF._a...g.....
+  0070  de 7e 80 53 14 64 af 0e ca 7a 99 b0 0d 9e cf 39  .~.S.d...z.....9
+  0080  7c 8a 34 1b ab 55 38 19 b6 af 6e 4a 00 dd 03 25  |.4..U8...nJ...%
+  0090  b4 00 69 dd 17 87 aa 00 7b d3 89 40 62 a8 24 1e  ..i.....{..@b.$.
+  00a0  c6 0c 34 c2 29 5f 20 60 79 b1 fc 9c 4d de f7 03  ..4.)_ `y...M...
+  00b0  4f 61 86 c6 91 d9 86 6a da c4 5c 4e f6 6c 50 cf  Oa.....j..\N.lP.
+  00c0  46 2b 47 04 ff 05 50 d4 1c 42 0c 20 7b 81 1c da  F+G...P..B. {...
+  00d0  70 0b bc 43 e8 99 7d ad 33 dd 5a e0 55 d1 8d 7c  p..C..}.3.Z.U..|
+  00e0  05 b1 7f 33 9b 79 be b3 c8 52 d4 84 b0 9d 2c cc  ...3.y...R....,.
+  00f0  d6 c0 53 02 da 5a 25 76 f5 0f a7 29 a9 53 3e 74  ..S..Z%v...).S>t
+Bob -> Alice, 256 bytes
+  0000  ce e8 e7 ea eb 89 c3 4d 99 59 b7 be 71 42 06 f3  .......M.Y..qB..
+  0010  44 6a 89 05 c5 f3 e8 13 f0 1a 1d e8 52 7a 52 6f  Dj..........RzRo
+  0020  e7 25 37 11 cc bf 0e 8c 03 4e 1b e1 92 82 18 4e  .%7......N.....N
+  0030  2d 0e 38 cd 52 c4 61 73 f7 ef c9 04 c1 ee ff 32  -.8.R.as.......2
+  0040  4f 57 b3 1d 05 fd 3f f8 09 b3 b0 fc 98 4f db ea  OW....?......O..
+  0050  d3 8e ff 50 86 0f 61 26 1d a7 85 92 19 38 72 67  ...P..a&.....8rg
+  0060  1e 16 cf f0 bb 59 6e e5 3a d0 ea 4d 40 14 39 06  .....Yn.:..M@.9.
+  0070  fb af 33 94 8a e4 33 12 56 5c 03 de 27 9c 5e 00  ..3...3.V\..'.^.
+  0080  50 43 77 03 0b 43 32 46 db 1c e1 aa 17 ca 95 1f  PCw..C2F........
+  0090  7d 5c bc 51 0c 07 06 aa 50 46 b8 7f 9f 6e 73 2c  }\.Q....PF...ns,
+  00a0  8d 5b a9 7b 69 bb 00 69 7b c4 9a b8 db 01 12 03  .[.{i..i{.......
+  00b0  63 8c 23 a0 14 48 d8 62 9d 72 cf ac 0f 9d f0 5b  c.#..H.b.r.....[
+  00c0  60 5e 11 8b a1 10 40 df f4 ca f0 5c db cc 1e 94  `^....@....\....
+  00d0  aa fe a1 c5 43 79 2f a9 6e d9 6e 1c 03 06 1a 72  ....Cy/.n.n....r
+  00e0  3d a8 ca 6e 04 2b 8b 8e 4d 2c e7 11 d9 58 20 e0  =..n.+..M,...X .
+  00f0  c1 aa 29 d0 0a 2e 95 63 9c e3 90 f8 0f 8a 08 8b  ..)....c........
+Alice -> Bob, 70 bytes
+  0000  d4 bc f7 19 fb cc 9f 98 f7 79 7b b2 6b 73 26 ee  .........y{.ks&.
+  0010  d0 23 b3 5d 3c 41 a4 99 c1 6e 28 ac f4 c9 ee 10  .#.]<A...n(.....
+  0020  f3 11 1d 4b 37 ba f6 fd 0a c3 3e 24 1c e0 43 bd  ...K7.....>$..C.
+  0030  6e cf f7 e1 50 49 a3 fd 76 1c 3c 4a a8 74 03 7a  n...PI..v.<J.t.z
+  0040  76 a4 ef f9 21 10                                v...!.
+Bob -> Alice, 34 bytes
+  0000  d2 93 69 cc 9f 07 86 49 e3 5b 2a 27 cf 5d 9d 27  ..i....I.[*'.].'
+  0010  d3 44 18 ce 4c fa fe a8 ce 28 c3 84 5d dd b3 4b  .D..L....(..]..K
+  0020  02 7b                                            .{
+## capture-1.bin, all Alice sent: 326 bytes

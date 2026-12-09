@@ -1,0 +1,11 @@
+# Signatures per second, --release (section 8.15). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## aarch64, 2 CPUs
+## cargo run --release --example sig_speed bob-rsa.txt speed.sig msg.txt
+veil RSA-2048 verify: 1000 per run, 7 runs: median 8691/s (min 8673, max 8733), 0.12 ms each
+veil ECDSA P-256 sign: 100 per run, 7 runs: median 520/s (min 517, max 525), 1.92 ms each
+veil ECDSA P-256 verify: 100 per run, 7 runs: median 264/s (min 263, max 265), 3.79 ms each
+## openssl speed -seconds 1 rsa2048 ecdsap256, 3 runs:
+openssl RSA-2048 verify: median 117801/s (min 117294, max 117979)
+openssl ECDSA P-256 sign: median 87268/s (min 87126, max 87268)
+openssl ECDSA P-256 verify: median 29718/s (min 29711, max 29836)
+openssl RSA-2048 sign: median 2902/s (min 2880, max 2905)

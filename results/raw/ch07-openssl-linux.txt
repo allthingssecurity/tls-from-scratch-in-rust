@@ -1,0 +1,9 @@
+# A random key from openssl genpkey against veil (section 7.9). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## openssl genpkey -algorithm X25519: a fresh random key each run
+## openssl's public key:              d80ec6cbef4e3640a5fa738935bcdbabb6f294370fdcf3866ed39642eae00c01
+## veil x25519 public, same private:  d80ec6cbef4e3640a5fa738935bcdbabb6f294370fdcf3866ed39642eae00c01
+## veil (Alice's test key) with openssl's public key:
+  e6230b825580e2d9795bc8eee8ac3b4fd7404f2fc108a1734cbd8e246e18d66b
+## openssl pkeyutl -derive, openssl's key with veil's public key:
+  e6230b825580e2d9795bc8eee8ac3b4fd7404f2fc108a1734cbd8e246e18d66b
+## equal

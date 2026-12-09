@@ -33,8 +33,8 @@ CURL=${CURL:-curl}
 CURL_VERSION_MAC=${CURL_VERSION_MAC:-8.7.1}         # /usr/bin/curl: libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6
 # The Linux box takes openssl and curl from Ubuntu 24.04's apt; linux-box.sh
 # create prints the versions it got, and the first verifier records them here.
-OPENSSL_VERSION_LINUX=${OPENSSL_VERSION_LINUX:-}
-CURL_VERSION_LINUX=${CURL_VERSION_LINUX:-}
+OPENSSL_VERSION_LINUX=${OPENSSL_VERSION_LINUX:-3.0.13}
+CURL_VERSION_LINUX=${CURL_VERSION_LINUX:-8.5.0}
 
 # --- Trust stores (chapters 9 and 11) ---
 # Mac: 151 roots on 2026-12-09, exported as PEM with

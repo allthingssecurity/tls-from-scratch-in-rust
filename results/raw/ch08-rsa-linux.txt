@@ -1,0 +1,54 @@
+# RSA-2048 signatures from openssl, checked by veil. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## openssl pkey -pubin -in bob-rsa.pub -noout -text > bob-rsa.txt
+Public-Key: (2048 bit)
+Modulus:
+    00:c4:d1:22:8d:89:ef:d8:db:f9:96:22:29:8f:d4:
+    ...
+Exponent: 65537 (0x10001)
+## openssl dgst -sha256 -sign bob-rsa.key  -out pkcs1.sha256 msg.txt
+## veil rsa verify pkcs1 sha256 bob-rsa.txt pkcs1.sha256 < msg.txt
+good signature: RSA-2048 pkcs1 sha256
+## openssl dgst -sha256 -sign bob-rsa.key -sigopt rsa_padding_mode:pss -out pss.sha256 msg.txt
+## veil rsa verify pss sha256 bob-rsa.txt pss.sha256 < msg.txt
+good signature: RSA-2048 pss sha256, salt 222 bytes
+## openssl dgst -sha384 -sign bob-rsa.key  -out pkcs1.sha384 msg.txt
+## veil rsa verify pkcs1 sha384 bob-rsa.txt pkcs1.sha384 < msg.txt
+good signature: RSA-2048 pkcs1 sha384
+## openssl dgst -sha384 -sign bob-rsa.key -sigopt rsa_padding_mode:pss -out pss.sha384 msg.txt
+## veil rsa verify pss sha384 bob-rsa.txt pss.sha384 < msg.txt
+good signature: RSA-2048 pss sha384, salt 206 bytes
+## (openssl dgst -verify agrees on all four)
+## the PKCS #1 v1.5 SHA-256 signature, opened with e: s^e mod n
+  0001ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+  ffffffffffffffffffffffff003031300d060960864801650304020105000420
+  8dd50fc32a32d60b2dcf0745e8b14a6ccd6ee4ee0188eb2aa9d939dcb7793eda
+## veil sha256 < msg.txt
+8dd50fc32a32d60b2dcf0745e8b14a6ccd6ee4ee0188eb2aa9d939dcb7793eda
+## the PSS SHA-256 signature, opened the same way
+  09af3ba38ed6be0741520a652fd2f9ee98a218a780641447650f19b7d2060fc4
+  6d388bb3fa731fc03e56187d1b0d22507a2d8b1e47d56fdab62e5ec30331f3fd
+  f3223f5efb4e6a8483506d38bcdd2f786316323740eec005e1ae6004bfa43afe
+  f100e451ec41ce8d3f9a5d3c64254c68e9a0d8ab216f81f3711012d46d1ae9be
+  a2cdcd739ec1954780d728843a873ef6fc433103723f529095c422bbcdea6500
+  399a7968955bc8258b90a9146e0bb910eb828c65d9dcd11fcf516ab88ebd6fc1
+  a42ddd6306a58b76c098badf82e408a5bb434e985f545fac3831491d8885d21c
+  c2d3b726550d8c0ee698de7c72df5f20f1e19f92f72e99b8269bc403c06c58bc
+## PKCS #1 v1.5 is deterministic: sign again, compare
+  the same 256 bytes
+## PSS is salted: sign again, compare
+  different bytes; veil: good signature: RSA-2048 pss sha256, salt 222 bytes
+## Mallory changes one byte: 100 becomes 900
+## veil rsa verify pkcs1 sha256 bob-rsa.txt pkcs1.sha256 < msg900.txt
+veil: error: RSA: signature does not match the message: refused
+## veil rsa verify pss sha256 bob-rsa.txt pss.sha256 < msg900.txt
+veil: error: RSA: signature does not match the message: refused
+## ... and one bit of the signature: byte 100 XOR 01
+## veil rsa verify pss sha256 bob-rsa.txt flipped < msg.txt
+veil: error: RSA: signature does not match the message: refused
+## veil rsa verify pss sha256 bob-rsa.txt pkcs1.sha256 < msg.txt
+veil: error: RSA: signature does not match the message: refused

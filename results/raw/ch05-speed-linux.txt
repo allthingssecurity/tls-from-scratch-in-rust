@@ -1,0 +1,11 @@
+# AES-128-GCM speed, --release (section 5.10). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## aarch64, 2 CPUs
+## cargo run --release --example gcm_speed
+veil aes-128-gcm seal, 16 MiB per run, 7 runs: median 50.2 MB/s (min 50.0, max 50.4) [03]
+veil ghash alone, 16 MiB per run, 7 runs: median 151.9 MB/s (min 151.6, max 152.4) [d0]
+## cargo run --release --example ctr_speed (chapter 3)
+veil aes-128-ctr, 16 MiB per run, 7 runs: median 79.3 MB/s (min 79.1, max 79.7) [95]
+openssl speed -evp aes-128-gcm, 16384-byte buffers:
+  with the CPU's AES and multiply instructions: median 8079.4 MB/s (min 8054.0, max 8175.7)
+  without them (OPENSSL_armcap=0): median 224.9 MB/s (min 218.3, max 225.9)
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes

@@ -4,6 +4,7 @@ pub mod aes;
 pub mod bignum;
 pub mod ca;
 pub mod chain;
+pub mod ct;
 pub mod ctr;
 pub mod curve;
 pub mod der;

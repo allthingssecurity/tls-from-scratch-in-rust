@@ -75,7 +75,7 @@ impl From<CtrError> for GcmError {
 }
 
 /// The 16-byte tag for a ciphertext (SP 800-38D 7.1, steps 1, 2, 5, 6).
-fn tag(aes: &Aes128, nonce: &[u8; 12], aad: &[u8], ct: &[u8]) -> [u8; 16] {
+pub fn tag(aes: &Aes128, nonce: &[u8; 12], aad: &[u8], ct: &[u8]) -> [u8; 16] {
     let h = u128::from_be_bytes(aes.encrypt_block(&[0; 16]));
     // J0: the nonce and block number 1, kept back from the keystream to
     // make a fresh pad for each message's GHASH
@@ -108,7 +108,9 @@ pub fn open(
 ) -> Result<Vec<u8>, GcmError> {
     let split = sealed.len().checked_sub(16).ok_or(GcmError::TooShort)?;
     let (ct, received) = sealed.split_at(split);
-    if tag(&Aes128::new(key), nonce, aad, ct) != received {
+    // every byte compared, every time (chapter 12): `!=` stopped at the
+    // first difference, and its time told Mallory where that was
+    if !crate::ct::eq(&tag(&Aes128::new(key), nonce, aad, ct), received) {
         return Err(GcmError::BadTag); // not one byte of plaintext leaves
     }
     Ok(ctr::apply(key, &counter_block(nonce, 2), ct)?)

@@ -1,0 +1,7 @@
+# Two tickets (section 3.2). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## key.bin (a test key): 6b9b22dcd216cbde8d7b2a2845220d6b
+## counter block 0: 00000000000000000000000100000000; counter block 1: 00000000000000000000000100000001
+## head -c 32 /dev/zero | veil ctr key.bin 000000000000000000000001 | xxd
+00000000: 4caa b500 38c6 4c2a 50d3 5abd b8c9 719e  L...8.L*P.Z...q.
+00000010: 9de5 b541 51e7 1530 116c cfc4 9d5c 4d6c  ...AQ..0.l...\Ml
+## bits that differ between the two keystream blocks: 58 of 128

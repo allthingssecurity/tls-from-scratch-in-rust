@@ -1,0 +1,8 @@
+# SHA-256 speed, --release (section 4.7). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## aarch64, 2 CPUs
+## cargo run --release --example sha256_speed
+veil sha256, 16 MiB per run, 7 runs: median 342.7 MB/s (min 318.5, max 348.6) [34]
+openssl speed -evp sha256, 16384-byte buffers:
+  with the CPU's SHA-256 instructions: median 2978.9 MB/s (min 2967.2, max 3005.5)
+  without them (OPENSSL_armcap=0): median 586.6 MB/s (min 573.8, max 587.4)
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes

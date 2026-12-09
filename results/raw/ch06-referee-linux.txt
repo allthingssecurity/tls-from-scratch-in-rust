@@ -1,0 +1,12 @@
+# veil's big numbers against Python (section 6.8), --release. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## python3 ../ch06-diffie-hellman/referee.py
+referee: Python 3.12.3, its integers and pow(a, e, m)
+  5^13 mod 23: veil 21, Python 21
+  19^6 mod 23: veil 2, Python 2
+  8^15 mod 23: veil 2, Python 2
+  add      2000 cases, inputs up to 4096 bits
+  sub      2000 cases, inputs up to 4096 bits
+  mul      2000 cases, inputs up to 2049 bits
+  divrem   2000 cases, inputs up to 4094 bits
+  powmod   2003 cases, inputs up to 2049 bits
+10003 cases, 10003 equal, 0 differ

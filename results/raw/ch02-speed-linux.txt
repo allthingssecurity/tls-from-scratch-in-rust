@@ -1,0 +1,7 @@
+# AES-128 speed, one block after another, --release. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## aarch64, 2 CPUs
+veil aes-128, 16 MiB per run, 7 runs: median 81.2 MB/s (min 80.8, max 81.7) [80]
+openssl speed -evp aes-128-ecb, 16384-byte buffers:
+  with the CPU's AES instructions:    median 22498.2 MB/s (min 22442.7, max 22615.2), 5 runs
+  without them (OPENSSL_armcap=0): median 558.7 MB/s (min 545.3, max 564.5), 5 runs
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes

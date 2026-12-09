@@ -308,8 +308,8 @@ fn check(key_file: &str) -> Result<(), String> {
         return Err(format!("{} bytes: too short to hold a tag", input.len()));
     }
     let (m, tag) = input.split_at(input.len() - 32);
-    // A plain comparison: it stops at the first byte that differs.
-    if hmac_sha256(&key, m) != tag {
+    // every byte compared, every time (chapter 12)
+    if !veil::ct::eq(&hmac_sha256(&key, m), tag) {
         return Err("tag does not match: the message was changed".into());
     }
     io::stdout().write_all(m).map_err(|e| e.to_string())

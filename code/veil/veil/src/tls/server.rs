@@ -285,7 +285,7 @@ fn handshake(
     let (client_app, server_app) = schedule.application(&transcript.hash());
     let expected = verify_data(&schedule.client_handshake, &transcript.hash());
     let msg = c.expect(hs::FINISHED, log)?;
-    if msg[4..] != expected {
+    if !crate::ct::eq(&msg[4..], &expected) {
         return fail(alert::DECRYPT_ERROR, "client Finished is wrong");
     }
     log("<- Finished: equal to veil's own".into());

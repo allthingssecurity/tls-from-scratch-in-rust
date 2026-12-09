@@ -1,0 +1,22 @@
+# ECB: equal blocks in, equal blocks out. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+$ xxd -c 16 ledger.txt
+00000000: 6261 6c61 6e63 653a 2031 3030 2020 2020  balance: 100    
+00000010: 6261 6c61 6e63 653a 2031 3030 2020 2020  balance: 100    
+00000020: 6261 6c61 6e63 653a 2039 3030 2020 2020  balance: 900    
+00000030: 6261 6c61 6e63 653a 2031 3030 2020 2020  balance: 100    
+$ veil aes encrypt key.bin < ledger.txt | xxd -c 16
+00000000: 8f9d 45f8 07ce 0684 43ae e105 f66e 205d  ..E.....C....n ]
+00000010: 8f9d 45f8 07ce 0684 43ae e105 f66e 205d  ..E.....C....n ]
+00000020: 5905 a3cf 256f f020 4737 b0fc 2348 de09  Y...%o. G7..#H..
+00000030: 8f9d 45f8 07ce 0684 43ae e105 f66e 205d  ..E.....C....n ]
+## openssl enc -aes-128-ecb -nopad gives the same bytes; veil aes decrypt gives ledger.txt back
+
+## the padlock: 256 x 256 pixels, one byte each, 15-byte header kept
+## pixels:    4096 blocks, 55 different
+## encrypted: 4096 blocks, 55 different
+## most common encrypted blocks (count, block):
+   2379 8af2860142f786f409307c1a3f7eaaac
+    999 a8f82c2cdff23d5bd8eeb465b4a3a130
+    116 d673f6b67cfd80de34357f377f021c66
+## openssl's ECB of the pixels: the same bytes; veil aes decrypt: the same pixels
+## sha of the encrypted pixels (shasum -a 256): d7b12e2fc4ebac9903378d86468acae1349ac40fb08a4049c347492df7472b33

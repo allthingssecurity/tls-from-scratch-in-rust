@@ -1,0 +1,13 @@
+# The nonce outside the seal (section 5.1). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## Alice: nonce 000000000000000000000001, then veil ctr key.bin 000000000000000000000001 < pay.txt | veil tag mac.key
+## 81 bytes: 12 of nonce, 37 of ciphertext, 32 of tag
+## Mallory: relay 7000 7001 --xor 11:03; the relay's terminal:
+relay: connection 1
+Mallory: byte 11: 01 XOR 03 = 02
+Alice -> Bob, 81 bytes
+## Bob: the nonce is the first 12 bytes: 000000000000000000000002
+## Bob: veil check mac.key on the rest: passed (37 bytes on)
+## Bob: veil ctr key.bin 000000000000000000000002 | xxd
+00000000: 166a 6a72 4c22 3f04 ef17 fbb9 fdf1 a136  .jjrL"?........6
+00000010: be9b 98be 0a7f abd0 ce89 8d82 43b7 380e  ............C.8.
+00000020: 65a2 68bc 33                             e.h.3

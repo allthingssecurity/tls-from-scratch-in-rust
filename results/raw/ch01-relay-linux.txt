@@ -1,0 +1,32 @@
+# The relay (chapter 1, sections 1.1 and 1.5). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## Bob: nc -l 7001 ; Alice: printf ... | nc 127.0.0.1 7000
+## the relay's terminal:
+relay: listening on 127.0.0.1:7000, passing to 7001
+relay: connection 1
+Alice -> Bob, 35 bytes
+  0000  75 73 65 72 20 61 6c 69 63 65 0a 70 61 73 73 77  user alice.passw
+  0010  6f 72 64 20 74 75 6c 69 70 2d 72 69 76 65 72 2d  ord tulip-river-
+  0020  34 32 0a                                         42.
+relay: connection 2
+Alice -> Bob, 35 bytes
+  0000  1e e8 47 ae f2 77 a7 b7 ee 1e 20 58 24 51 7e 1c  ..G..w.... X$Q~.
+  0010  99 b3 7d e9 ff 63 05 b0 92 69 da 2d 0f 4a 7b e8  ..}..c...i.-.J{.
+  0020  6e 2d 2a                                         n-*
+relay: connection 3
+Alice -> Bob, 54 bytes
+  0000  26 fe 47 a8 f2 7b ae fe ec 0f 0a 5c 2d 47 2d 05  &.G..{.....\-G-.
+  0010  99 b3 6d a1 ab 71 08 ad 87 64 c7 22 59 5b 61 a0  ..m..q...d."Y[a.
+  0020  7a 6f 41 92 84 20 c4 14 51 a0 5e 59 57 b0 07 99  zoA.. ..Q.^YW...
+  0030  1a 26 ea 76 65 07                                .&.ve.
+relay: connection 4
+Alice -> Bob, 52 bytes
+  0000  3f f3 47 fc a2 77 b8 ad fa 14 58 4c 65 44 62 19  ?.G..w....XLeDb.
+  0010  d6 b5 71 ac ab 79 0f bf 8b 27 cd 64 0e 46 6f ac  ..q..y...'.d.Fo.
+  0020  7a 76 53 c0 9f 75 d7 10 1d ab 1a 58 46 e4 16 84  zvS..u.....XF...
+  0030  59 7b ba 30                                      Y{.0
+## Bob's terminal, connection 1:
+user alice
+password tulip-river-42
+## Bob's terminal, connection 2 (nc -l 7001 | veil decrypt key.bin):
+user alice
+password tulip-river-42

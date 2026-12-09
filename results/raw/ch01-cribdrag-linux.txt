@@ -1,0 +1,32 @@
+# Two messages, one key: crib dragging (section 1.6). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## m1 (Alice's first message, 54 bytes): Meet me at the north gate of the park at nine tonight.
+## m2 (Alice's second message, 52 bytes): The password for the office wifi is purple-otter-47.
+## capture-3.bin and capture-4.bin, as the relay saved them (xxd):
+00000000: 26fe 47a8 f27b aefe ec0f 0a5c 2d47 2d05  &.G..{.....\-G-.
+00000010: 99b3 6da1 ab71 08ad 8764 c722 595b 61a0  ..m..q...d."Y[a.
+00000020: 7a6f 4192 8420 c414 51a0 5e59 57b0 0799  zoA.. ..Q.^YW...
+00000030: 1a26 ea76 6507                           .&.ve.
+00000000: 3ff3 47fc a277 b8ad fa14 584c 6544 6219  ?.G..w....XLeDb.
+00000010: d6b5 71ac ab79 0fbf 8b27 cd64 0e46 6fac  ..q..y...'.d.Fo.
+00000020: 7a76 53c0 9f75 d710 1dab 1a58 46e4 1684  zvS..u.....XF...
+00000030: 597b ba30                                Y{.0
+## cribdrag capture-3.bin capture-4.bin " the "
+m1 ^ m2: 52 bytes; sliding " the "
+  at 10: "rd fo"
+  at 12: "hw'yo"
+  at 16: "orth "
+  at 28: "wifi "
+  at 31: ",tqwr"
+## cribdrag capture-3.bin capture-4.bin "password for" 4
+at 4: " me at the n"
+## cribdrag capture-3.bin capture-4.bin "Meet me at the north " 0
+at 0: "The password for the "
+## cribdrag capture-3.bin capture-4.bin "The password for the office wifi is " 0
+at 0: "Meet me at the north gate of the par"
+## cribdrag capture-3.bin capture-4.bin "Meet me at the north gate of the park at nine tonight." 0
+at 0: "The password for the office wifi is purple-otter-47."
+## the key, recovered: veil encrypt capture-3.bin < m1 | xxd
+00000000: 6b9b 22dc d216 cbde 8d7b 2a28 4522 0d6b  k."......{*(E".k
+00000010: f6c1 19c9 8b16 69d9 e244 a844 792f 09c5  ......i..D.Dy/..
+00000020: 5a1f 20e0 ef00 a560 71ce 3737 3290 73f6  Z. ....`q.772.s.
+00000030: 744f 8d1e 1129                           tO...)

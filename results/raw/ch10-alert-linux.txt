@@ -1,0 +1,17 @@
+# veil connect with the system's roots: chapter 9's CA is not one. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## printf 'Hello from veil\n' | veil connect localhost:8443 roots.pem
+veil: -> ClientHello, 172 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: 
+veil: <- Certificate: 1 certificate(s)
+veil:    [0] CN=localhost
+veil:        name localhost: matches DNS:localhost
+veil:        valid 2026-12-09 to 2027-03-09: ok on 2026-12-09
+veil: -> Alert: unknown_ca (48)
+veil: error: chain: issuer not sent and not trusted: CN=veil Book Root CA
+## exit status non-zero
+## what s_server printed
+Using default temp DH parameters
+ACCEPT
+CONNECTION FAILURE
+20A0EBAA6CF90000:error:0A000418:SSL routines:ssl3_read_bytes:tlsv1 alert unknown ca:../ssl/record/rec_layer_s3.c:1599:SSL alert number 48

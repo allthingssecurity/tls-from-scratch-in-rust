@@ -1,0 +1,41 @@
+# TLS 1.2 at the real sites: openssl s_client -tls1_2. mac: Darwin 27.2.0, arm64, Apple M4 Pro; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09T08:04Z
+## example.com: openssl s_client -connect example.com:443 -tls1_2 -trace
+    ServerHello, Length=63
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x6B190B99
+        random_bytes (len=28): A895D12FC3F6CBA1DAB631284B835A35D73DE0A6444F574E47524401
+Peer Temp Key: X25519, 253 bits
+New, TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305
+## example.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256
+## cloudflare.com: openssl s_client -connect cloudflare.com:443 -tls1_2 -trace
+    ServerHello, Length=63
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x6B190B99
+        random_bytes (len=28): 02025E9D1FDCCE9D5D0A70EF8440CDBC1CE32BFB444F574E47524401
+Peer Temp Key: X25519, 253 bits
+New, TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305
+## cloudflare.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256
+## www.google.com: openssl s_client -connect www.google.com:443 -tls1_2 -trace
+    ServerHello, Length=59
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x6B190B99
+        random_bytes (len=28): 36028AFAF806D7289BA53C36498CFBEB05F9DBDA444F574E47524401
+Peer Temp Key: X25519, 253 bits
+New, TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305
+## www.google.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256
+## github.com: openssl s_client -connect github.com:443 -tls1_2 -trace
+    ServerHello, Length=61
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x84D15FC4
+        random_bytes (len=28): 7463A3246CE04A680B4365FEB5AFCBBDE15A6454444F574E47524401
+Peer Temp Key: X25519, 253 bits
+New, TLSv1.2, Cipher is ECDHE-ECDSA-AES128-GCM-SHA256
+## github.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256

@@ -1,0 +1,42 @@
+# veil connect to openssl s_server -rev on localhost. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09
+## printf 'Hello from veil\n' | veil connect localhost:8443 ourroot.pem
+veil: -> ClientHello, 172 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: 
+veil: <- Certificate: 1 certificate(s)
+veil:    [0] CN=localhost
+veil:        name localhost: matches DNS:localhost
+veil:        valid 2026-12-09 to 2027-03-09: ok on 2026-12-09
+veil:    root CN=veil Book Root CA, in the trust store
+veil:        signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+veil:        CA:TRUE, keyCertSign; valid 2026-12-09 to 2036-12-06: ok
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake done; type a line
+veil: -> 16 bytes, sealed
+liev morf olleH
+veil: skipped handshake messages of type 4, 4
+## what s_server printed
+Using default temp DH parameters
+ACCEPT
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Client cipher list: TLS_AES_128_GCM_SHA256
+Ciphersuite: TLS_AES_128_GCM_SHA256
+Signature Algorithms: ECDSA+SHA256:ECDSA+SHA384:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA+SHA256:RSA+SHA384
+No peer certificate
+Supported groups: x25519
+CONNECTION CLOSED
+   0 items in the session cache
+   0 client connects (SSL_connect())
+   0 client renegotiates (SSL_connect())
+   0 client connects that finished
+   1 server accepts (SSL_accept())
+   0 server renegotiates (SSL_accept())
+   1 server accepts that finished
+   0 session cache hits
+   0 session cache misses
+   0 session cache timeouts
+   0 callback cache hits
+   0 cache full overflows (128 allowed)
