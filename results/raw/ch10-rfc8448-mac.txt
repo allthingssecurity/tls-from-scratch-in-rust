@@ -1,0 +1,75 @@
+# RFC 8448 section 3 replayed through veil. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## cargo run -q --example rfc8448 -- rfc8448.txt
+-- the key exchange (chapter 7)
+ 1 client public key                  99381de560e4bd43d23d8e435a7dbafeb3c06e51c13cae4d5413691e529aaf2c  = RFC
+ 2 server public key                  c9828876112095fe66762bdbf7c672e156d6cc253b833df1dd69b1b04e751f0f  = RFC
+ 3 key share in ServerHello           c9828876112095fe66762bdbf7c672e156d6cc253b833df1dd69b1b04e751f0f  = RFC
+ 4 shared secret                      8bd4054fb55b9d63fdfbacf9f04b9f0d35e6d63f537563efd46272900f89492d  = RFC
+-- the key schedule (section 10.7)
+ 5 early secret                       33ad0a1c607ec03b09e6cd9893680ce210adf300aa1f2660e1b22e10f170f92a  = RFC
+ 6 derived, for handshake             6f2615a108c702c5678f54fc9dbab69716c076189c48250cebeac3576c3611ba  = RFC
+ 7 handshake secret                   1dc826e93606aa6fdc0aadc12f741b01046aa6b99f691ed221a9f0ca043fbeac  = RFC
+ 8 transcript hash, CH..SH            860c06edc07858ee8e78f0e7428c58edd6b43f2ca3e6e95f02ed063cf0e1cad8  = RFC
+ 9 HkdfLabel, "c hs traffic"          002012746c7331332063206873207472... (54 bytes)  = RFC
+10 client handshake traffic secret    b3eddb126e067f35a780b3abf45e2d8f3b1a950738f52e9600746a0e27a55a21  = RFC
+11 server handshake traffic secret    b67b7d690cc16c4e75e54213cb2d37b4e9c912bcded9105d42befd59d391ad38  = RFC
+12 derived, for master                43de77e0c77713859a944db9db2590b53190a65b3ee2e4f12dd7a0bb7ce254b4  = RFC
+13 master secret                      18df06843d13a08bf2a449844c5f8a478001bc4d4c627984d5a41da8d0402919  = RFC
+14 HkdfLabel, "key"                   001009746c733133206b657900  = RFC
+15 server handshake key               3fce516009c21727d0f2e4e86ee403bc  = RFC
+16 server handshake iv                5d313eb2671276ee13000b30  = RFC
+17 client handshake key               dbfaa693d1762c5b666af5d950258d01  = RFC
+18 client handshake iv                5bd3c71b836e0b76bb73265f  = RFC
+-- the server's sealed flight (chapter 5's GCM)
+   opened a 679-byte record: inner type 22 (Handshake), 657 bytes
+19 server flight, opened by veil      080000240022000a00140012001d0017... (657 bytes)  = RFC
+20 server flight, sealed by veil      17030302a2d1ff334a56f5bff6594a07... (679 bytes)  = RFC
+   EncryptedExtensions  40 bytes
+   Certificate          445 bytes
+   CertificateVerify    136 bytes
+   Finished             36 bytes
+-- the certificate and its proof (chapters 8 and 9)
+   certificate: CN=rsa, RSA-1024
+   valid 2016-07-30 01:23:59 UTC to 2026-07-30 01:23:59 UTC
+   on 20260729: within its dates
+   on 20261209: expired
+   signed by its own key (sha256WithRSAEncryption): good
+   CertificateVerify: rsa_pss_rsae_sha256, 130 bytes signed, 128-byte signature: valid
+-- Finished (chapter 4's HMAC)
+21 server finished_key                008d3b66f816ea559f96b537e885c31fc068bf492c652f01f288a1d8cdc19fc8  = RFC
+22 server Finished                    9b9b141d906337fbd2cbdce71df4deda4ab42c309572cb7fffee5454b78f0718  = RFC
+23 server Finished, as received       9b9b141d906337fbd2cbdce71df4deda4ab42c309572cb7fffee5454b78f0718  = RFC
+24 transcript hash, CH..server Fin    9608102a0f1ccc6db6250b7b7e417b1a000eaada3daae4777a7686c9ff83df13  = RFC
+25 client application traffic secret  9e40646ce79a7f9dc05af8889bce6552875afa0b06df0087f792ebb7c17504a5  = RFC
+26 server application traffic secret  a11af9f05531f856ad47116b45a950328204b4f44bfb6b3a4b4f1f3fcb631643  = RFC
+27 exporter secret                    fe22f881176eda18eb8f44529e6792c50c9a3f89452f68d8ae311b4309d3cf50  = RFC
+28 server application key             9f02283b6c9c07efc26bb9f2ac92e356  = RFC
+29 server application iv              cf782b88dd83549aadf1e984  = RFC
+30 client finished_key                b80ad01015fb2f0bd65ff7d4da5d6bf83f84821d1f87fdc7d3c75b5a7b42d9c4  = RFC
+31 client Finished                    a8ec436d677634ae525ac1fcebe11a039ec17694fac6e98527b642f2edd5ce61  = RFC
+32 client Finished record, sealed     170303003575ec4dc238cce60b298044... (58 bytes)  = RFC
+33 client application key             17422dda596ed5d9acd890e3c63f5051  = RFC
+34 client application iv              5b78923dee08579033e523d9  = RFC
+35 resumption secret                  7df235f2031d2a051287d02b0241b0bfdaf86cc856231f2d5aba46c434ec196c  = RFC
+-- application data, both ways
+   server record 0: inner type 22, message type 4, 205 bytes
+36 server record 0, sealed            17030300de3a6b8f90414a97d6959c34... (227 bytes)  = RFC
+37 client application data, sealed    1703030043a23f7054b62c94d0affafe... (72 bytes)  = RFC
+38 server application data, opened    000102030405060708090a0b0c0d0e0f... (50 bytes)  = RFC
+39 server application data, sealed    17030300432e937e11ef4ac740e538ad... (72 bytes)  = RFC
+40 client alert, sealed               1703030013c9872760655666b74d7ff1153efd6db6d0b0e3  = RFC
+41 server alert, sealed               1703030013b58fd67166ebf599d24720cfbe7efa7a8864a9  = RFC
+41 values computed by veil 0.10.0, 41 equal to RFC 8448
+## openssl, the referee, on the same certificate and signature
+subject=CN=rsa
+issuer=CN=rsa
+notBefore=Jul 30 01:23:59 2016 GMT
+notAfter=Jul 30 01:23:59 2026 GMT
+## openssl verify -attime 1785283200 (2026-07-29) -CAfile cert.pem cert.pem
+cert.pem: OK
+## openssl verify -attime 1796774400 (2026-12-09) -CAfile cert.pem cert.pem
+CN=rsa
+error 10 at 0 depth lookup: certificate has expired
+error cert.pem: verification failed
+## openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -verify (the CertificateVerify)
+Verified OK

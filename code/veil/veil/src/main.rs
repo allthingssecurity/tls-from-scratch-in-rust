@@ -30,7 +30,8 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | ca root KEYFILE CERTFILE NAME [--at TIME] \
                      | ca issue CAKEY CACERT KEYFILE CERTFILE NAME... \
                      | [--at TIME] \
-                     | --version";
+                     | hkdf extract SALT IKM | hkdf expand PRK INFO LEN \
+                     | connect HOST:PORT ROOTSFILE [--at TIME] | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -108,6 +109,10 @@ fn main() {
         ["ca", "issue", ca_key, ca_cert, key, cert, rest @ ..] => {
             ca_issue(ca_key, ca_cert, key, cert, rest)
         }
+        ["hkdf", "extract", salt, ikm] => hkdf_extract(salt, ikm),
+        ["hkdf", "expand", prk, info, len] => hkdf_expand(prk, info, len),
+        ["connect", addr, roots] => connect(addr, roots, None),
+        ["connect", addr, roots, "--at", at] => connect(addr, roots, Some(at)),
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -1239,5 +1244,60 @@ fn summary(file: &str, der: &[u8]) -> Result<(), String> {
     println!("  subject {}, issuer {}", c.subject.text, c.issuer.text);
     println!("  valid {} to {}", c.not_before, c.not_after);
     println!("  signed with {}", c.sig_alg.name());
+    Ok(())
+}
+
+/// `veil hkdf extract SALT IKM`: RFC 5869's first step, in hex.
+fn hkdf_extract(salt: &str, ikm: &str) -> Result<(), String> {
+    let (salt, ikm) = (hex_bytes("SALT", salt)?, hex_bytes("IKM", ikm)?);
+    println!("{}", hex(&veil::hkdf::extract(&salt, &ikm)));
+    Ok(())
+}
+
+/// `veil hkdf expand PRK INFO LEN`: RFC 5869's second step, in hex.
+fn hkdf_expand(prk: &str, info: &str, len: &str) -> Result<(), String> {
+    let (prk, info) = (hex_bytes("PRK", prk)?, hex_bytes("INFO", info)?);
+    let len: usize = len.parse().map_err(|_| format!("not a number: {len}"))?;
+    if len > 255 * 32 {
+        return Err("HKDF-SHA-256 stretches to at most 8160 bytes".into());
+    }
+    println!("{}", hex(&veil::hkdf::expand(&prk, &info, len)));
+    Ok(())
+}
+
+/// `veil connect HOST:PORT ROOTSFILE`: a TLS 1.3 handshake with the
+/// server, its chain checked against ROOTSFILE; then each line of
+/// standard input goes out sealed, and what comes back is printed.
+fn connect(addr: &str, roots: &str, at: Option<&str>) -> Result<(), String> {
+    let host = addr.rsplit_once(':').map(|(h, _)| h).unwrap_or(addr);
+    let (roots, _) = read_certs(roots)?;
+    let trust = veil::tls::verify::Trust {
+        roots,
+        now: time_arg(at)?,
+    };
+    let stream = std::net::TcpStream::connect(addr)
+        .map_err(|e| format!("{addr}: {e}"))?;
+    let mut log = |line: String| eprintln!("veil: {line}");
+    let mut tls =
+        veil::tls::client::Client::connect(stream, host, &trust, &mut log)
+            .map_err(|e| e.to_string())?;
+    eprintln!("veil: handshake done; type a line");
+    for line in io::stdin().lines() {
+        let line = line.map_err(|e| e.to_string())? + "\n";
+        tls.send(line.as_bytes()).map_err(|e| e.to_string())?;
+        eprintln!("veil: -> {} bytes, sealed", line.len());
+        match tls.receive().map_err(|e| e.to_string())? {
+            Some(reply) => print!("{}", String::from_utf8_lossy(&reply)),
+            None => break,
+        }
+    }
+    if !tls.skipped.is_empty() {
+        let types = tls.skipped.iter().map(|t| t.to_string());
+        let types: Vec<String> = types.collect();
+        eprintln!(
+            "veil: skipped handshake messages of type {}",
+            types.join(", ")
+        );
+    }
     Ok(())
 }

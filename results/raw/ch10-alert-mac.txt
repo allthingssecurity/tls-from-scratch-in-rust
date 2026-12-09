@@ -1,0 +1,29 @@
+# veil connect with the system's roots: chapter 9's CA is not one. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## printf 'Hello from veil\n' | veil connect localhost:8443 roots.pem
+veil: -> ClientHello, 172 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: supported_groups
+veil: <- Certificate: 1 certificate(s)
+veil:    [0] CN=localhost
+veil:        name localhost: matches DNS:localhost
+veil:        valid 2026-12-09 to 2027-03-09: ok on 2026-12-09
+veil: -> Alert: unknown_ca (48)
+veil: error: chain: issuer not sent and not trusted: CN=veil Book Root CA
+## exit status non-zero
+## what s_server printed
+Using default temp DH parameters
+ACCEPT
+CONNECTION FAILURE
+0013030A02000000:error:0A000418:SSL routines:ssl3_read_bytes:tlsv1 alert unknown ca:ssl/record/rec_layer_s3.c:918:SSL alert number 48
+   0 items in the session cache
+   0 client connects (SSL_connect())
+   0 client renegotiates (SSL_connect())
+   0 client connects that finished
+   1 server accepts (SSL_accept())
+   0 server renegotiates (SSL_accept())
+   0 server accepts that finished
+   0 session cache hits
+   0 session cache misses
+   0 session cache timeouts
+   0 callback cache hits
+   0 cache full overflows (128 allowed)
