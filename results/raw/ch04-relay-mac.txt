@@ -1,17 +1,17 @@
 # Bob checks the tag: Mallory caught (section 4.11). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
 ## Alice's message (37 bytes): Bob, pay Carol 100 euros today. Alice
-## Alice: veil ctr key.bin 000000000000000000000001 < pay.txt | veil tag mac.key | nc 127.0.0.1 7000
+## Alice: veil ctr key.bin 000000000000000000000001 < pay.txt | veil tag mac.key | nc 127.0.0.1 7400
 ## what Alice sent (xxd pay.sealed): 37 bytes of ciphertext, 32 of tag
 00000000: 0ec5 d72c 18b6 2d53 7090 3bcf d7a5 51af  ...,..-Sp.;...Q.
 00000010: add5 9524 2495 7a43 3118 a0a0 fc25 634c  ...$$.zC1....%cL
 00000020: f85d 758a 1bed f3d6 0e59 2b94 3465 06f1  .]u......Y+.4e..
 00000030: 7dca 8be0 cb13 be2f 2454 8f00 eca7 4f6f  }....../$T....Oo
 00000040: 789a 912b 4a                             x..+J
-## Bob: nc -l 7001 | veil check mac.key | veil ctr key.bin 000000000000000000000001
-## 1. relay 7000 7001 (passes every byte unchanged); Bob:
+## Bob: nc -l 7401 | veil check mac.key | veil ctr key.bin 000000000000000000000001
+## 1. relay 7400 7401 (passes every byte unchanged); Bob:
 Bob, pay Carol 100 euros today. Alice
-## 2. Mallory: relay 7000 7001 --xor 15:08; the relay's terminal:
-relay: listening on 127.0.0.1:7000, passing to 7001
+## 2. Mallory: relay 7400 7401 --xor 15:08; the relay's terminal:
+relay: listening on 127.0.0.1:7400, passing to 7401
 relay: connection 1
 Mallory: byte 15: af XOR 08 = a7
 Alice -> Bob, 69 bytes

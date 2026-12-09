@@ -1,0 +1,90 @@
+# Post-quantum key shares: openssl s_client -trace, default groups. linux: Linux 6.8.0-134-generic, aarch64, 2 CPUs, aarch64 (a VM: timings are not bare metal); rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09T08:16Z
+## example.com: openssl s_client -connect example.com:443 -trace
+    ClientHello, Length=304
+        extension_type=supported_groups(10), length=22
+          ecdh_x25519 (29)
+          secp256r1 (P-256) (23)
+          ecdh_x448 (30)
+          secp521r1 (P-521) (25)
+          secp384r1 (P-384) (24)
+          ffdhe2048 (256)
+          ffdhe3072 (257)
+          ffdhe4096 (258)
+          ffdhe6144 (259)
+          ffdhe8192 (260)
+        extension_type=key_share(51), length=38
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+    ServerHello, Length=118
+        extension_type=key_share(51), length=36
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+## cloudflare.com: openssl s_client -connect cloudflare.com:443 -trace
+    ClientHello, Length=307
+        extension_type=supported_groups(10), length=22
+          ecdh_x25519 (29)
+          secp256r1 (P-256) (23)
+          ecdh_x448 (30)
+          secp521r1 (P-521) (25)
+          secp384r1 (P-384) (24)
+          ffdhe2048 (256)
+          ffdhe3072 (257)
+          ffdhe4096 (258)
+          ffdhe6144 (259)
+          ffdhe8192 (260)
+        extension_type=key_share(51), length=38
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+    ServerHello, Length=118
+        extension_type=key_share(51), length=36
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+## www.google.com: openssl s_client -connect www.google.com:443 -trace
+    ClientHello, Length=307
+        extension_type=supported_groups(10), length=22
+          ecdh_x25519 (29)
+          secp256r1 (P-256) (23)
+          ecdh_x448 (30)
+          secp521r1 (P-521) (25)
+          secp384r1 (P-384) (24)
+          ffdhe2048 (256)
+          ffdhe3072 (257)
+          ffdhe4096 (258)
+          ffdhe6144 (259)
+          ffdhe8192 (260)
+        extension_type=key_share(51), length=38
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+    ServerHello, Length=118
+        extension_type=key_share(51), length=36
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+## github.com: openssl s_client -connect github.com:443 -trace
+    ClientHello, Length=303
+        extension_type=supported_groups(10), length=22
+          ecdh_x25519 (29)
+          secp256r1 (P-256) (23)
+          ecdh_x448 (30)
+          secp521r1 (P-521) (25)
+          secp384r1 (P-384) (24)
+          ffdhe2048 (256)
+          ffdhe3072 (257)
+          ffdhe4096 (258)
+          ffdhe6144 (259)
+          ffdhe8192 (260)
+        extension_type=key_share(51), length=38
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+    ServerHello, Length=118
+        extension_type=key_share(51), length=36
+            NamedGroup: ecdh_x25519 (29)
+            key_exchange:  (len=32)
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+## for comparison, offering X25519 alone: openssl s_client -connect cloudflare.com:443 -groups x25519 -trace
+    ClientHello, Length=289
+            key_exchange:  (len=32)
+    ServerHello, Length=118
+            key_exchange:  (len=32)

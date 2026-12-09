@@ -1,75 +1,75 @@
-# The timing attack, --release, 21 answers per guessed value. mac: Darwin 27.2.0, arm64, Apple M4 Pro; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09T07:59Z
+# The timing attack, --release, 21 answers per guessed value. mac: Darwin 27.2.0, arm64, Apple M4 Pro; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09T08:39Z
 ## Alice's message: Bob, pay Carol 100 euros today. Alice
 ## sealed (veil gcm seal key.bin 000000000000000000000001): fb5e7ec55e3f68c3980dc6913f461ea4069638df35ec9a6e70ed574e07c6a9b1ab36e5f0de140c87a034526531992a1b6b30d95095
 ## Mallory's version, byte 15 XOR 08 (nonce, ciphertext): 000000000000000000000001fb5e7ec55e3f68c3980dc6913f461eac069638df35ec9a6e70ed574e07c6a9b1ab36e5f0de
 ## the right tag for it (from veil gcm seal of the 900 message): 2da577fd1253b5d05586e76b74ccae69
 
-## tagserver 7012 key.bin leaky 0
-## guesstag 7012 <Mallory's version> 21
-tagserver: leaky, 0 ns per byte, listening on 7012
-byte  0: 39    36.6 us   next best   36.5 us, typical   33.6 us
-byte  1: b5    37.0 us   next best   36.8 us, typical   33.8 us
-byte  2: fe    37.0 us   next best   37.0 us, typical   34.1 us
-byte  3: 1b    37.2 us   next best   36.8 us, typical   33.5 us
-byte  4: 83    37.0 us   next best   36.9 us, typical   33.8 us
-byte  5: f6    36.9 us   next best   36.9 us, typical   34.2 us
-byte  6: 90    36.8 us   next best   36.8 us, typical   33.9 us
-byte  7: 9a    37.4 us   next best   37.3 us, typical   34.4 us
-byte  8: 08    36.8 us   next best   36.7 us, typical   34.7 us
-byte  9: d5    37.1 us   next best   37.0 us, typical   34.4 us
-byte 10: d7    37.1 us   next best   37.0 us, typical   34.6 us
-byte 11: d0    38.7 us   next best   38.5 us, typical   35.8 us
-byte 12: cd    37.0 us   next best   36.9 us, typical   34.0 us
-byte 13: 4d    38.9 us   next best   38.5 us, typical   34.3 us
-byte 14: 08    36.7 us   next best   36.1 us, typical   33.6 us
+## tagserver 7412 key.bin leaky 0
+## guesstag 7412 <Mallory's version> 21
+tagserver: leaky, 0 ns per byte, listening on 7412
+byte  0: f2    40.0 us   next best   39.9 us, typical   37.0 us
+byte  1: 06    40.2 us   next best   40.0 us, typical   37.1 us
+byte  2: b0    35.2 us   next best   35.1 us, typical   34.1 us
+byte  3: 74    40.2 us   next best   40.0 us, typical   37.9 us
+byte  4: 7a    40.0 us   next best   40.0 us, typical   37.5 us
+byte  5: 75    40.4 us   next best   40.3 us, typical   38.2 us
+byte  6: d4    40.8 us   next best   40.0 us, typical   38.0 us
+byte  7: 6d    34.7 us   next best   34.5 us, typical   33.6 us
+byte  8: cb    36.0 us   next best   35.9 us, typical   33.6 us
+byte  9: de    39.4 us   next best   39.3 us, typical   35.7 us
+byte 10: 29    40.0 us   next best   39.2 us, typical   36.5 us
+byte 11: ed    38.8 us   next best   38.8 us, typical   35.7 us
+byte 12: 5f    37.7 us   next best   37.6 us, typical   35.8 us
+byte 13: 45    38.2 us   next best   38.1 us, typical   35.8 us
+byte 14: df    38.8 us   next best   38.5 us, typical   36.2 us
 byte 15: no value accepted: the tag is wrong
-tag: 39b5fe1b83f6909a08d5d7d0cd4d08.. (last byte unknown)
+tag: f206b0747a75d46dcbde29ed5f45df.. (last byte unknown)
 80896 requests in 3.4 s
 tagserver: 80896 messages checked, 0 accepted
 
-## tagserver 7012 key.bin leaky 10000
-## guesstag 7012 <Mallory's version> 21
-tagserver: leaky, 10000 ns per byte, listening on 7012
-byte  0: 2d    55.8 us   next best   47.0 us, typical   45.2 us
-byte  1: a5    63.7 us   next best   58.9 us, typical   55.7 us
-byte  2: 77    76.4 us   next best   69.2 us, typical   66.0 us
-byte  3: fd    85.9 us   next best   78.9 us, typical   75.8 us
-byte  4: 12    94.6 us   next best   87.8 us, typical   85.2 us
-byte  5: 53   103.7 us   next best   97.2 us, typical   94.9 us
-byte  6: b5   115.2 us   next best  107.8 us, typical  104.5 us
-byte  7: d0   126.7 us   next best  117.5 us, typical  114.3 us
-byte  8: 55   135.5 us   next best  129.7 us, typical  125.3 us
-byte  9: 86   146.4 us   next best  141.0 us, typical  137.0 us
-byte 10: e7   158.4 us   next best  149.7 us, typical  146.3 us
-byte 11: 6b   164.2 us   next best  159.5 us, typical  155.5 us
-byte 12: 74   178.0 us   next best  169.1 us, typical  165.3 us
-byte 13: cc   184.5 us   next best  176.3 us, typical  174.3 us
-byte 14: ae   194.8 us   next best  187.4 us, typical  184.5 us
+## tagserver 7412 key.bin leaky 10000
+## guesstag 7412 <Mallory's version> 21
+tagserver: leaky, 10000 ns per byte, listening on 7412
+byte  0: 2d    56.0 us   next best   49.4 us, typical   45.6 us
+byte  1: a5    66.2 us   next best   59.5 us, typical   55.1 us
+byte  2: 77    76.8 us   next best   69.1 us, typical   65.0 us
+byte  3: fd    88.4 us   next best   80.2 us, typical   77.3 us
+byte  4: 12    95.6 us   next best   90.1 us, typical   87.3 us
+byte  5: 53   107.4 us   next best  100.0 us, typical   95.8 us
+byte  6: b5   118.6 us   next best  110.1 us, typical  107.9 us
+byte  7: d0   128.1 us   next best  120.1 us, typical  116.3 us
+byte  8: 55   135.0 us   next best  130.5 us, typical  126.4 us
+byte  9: 86   148.2 us   next best  140.2 us, typical  136.5 us
+byte 10: e7   155.1 us   next best  149.8 us, typical  146.2 us
+byte 11: 6b   164.5 us   next best  157.8 us, typical  155.5 us
+byte 12: 74   176.9 us   next best  172.7 us, typical  167.3 us
+byte 13: cc   187.9 us   next best  180.6 us, typical  176.9 us
+byte 14: ae   198.8 us   next best  192.1 us, typical  188.7 us
 byte 15: 69  the only value accepted
 tag: 2da577fd1253b5d05586e76b74ccae69
 bob: accepted: Bob, pay Carol 900 euros today. Alice
 80746 requests in 10.1 s
 tagserver: 80746 messages checked, 1 accepted
 
-## tagserver 7012 key.bin constant 10000
-## guesstag 7012 <Mallory's version> 21
-tagserver: constant, 10000 ns per byte, listening on 7012
-byte  0: e4   200.7 us   next best  200.2 us, typical  196.8 us
-byte  1: 04   199.2 us   next best  199.1 us, typical  195.6 us
-byte  2: f1   200.3 us   next best  199.0 us, typical  195.3 us
-byte  3: 54   199.9 us   next best  199.2 us, typical  195.5 us
-byte  4: 5c   200.2 us   next best  200.0 us, typical  196.1 us
-byte  5: 0b   200.0 us   next best  199.6 us, typical  196.0 us
-byte  6: ec   198.2 us   next best  198.2 us, typical  195.6 us
-byte  7: b6   199.0 us   next best  198.2 us, typical  196.0 us
-byte  8: db   200.0 us   next best  199.7 us, typical  195.5 us
-byte  9: 95   200.5 us   next best  199.2 us, typical  195.1 us
-byte 10: 45   199.6 us   next best  199.0 us, typical  195.2 us
-byte 11: 46   198.7 us   next best  198.6 us, typical  195.5 us
-byte 12: c0   200.5 us   next best  199.5 us, typical  195.7 us
-byte 13: b8   199.8 us   next best  199.8 us, typical  196.1 us
-byte 14: fb   200.2 us   next best  200.2 us, typical  196.6 us
+## tagserver 7412 key.bin constant 10000
+## guesstag 7412 <Mallory's version> 21
+tagserver: constant, 10000 ns per byte, listening on 7412
+byte  0: 80   202.0 us   next best  201.5 us, typical  198.0 us
+byte  1: ee   200.8 us   next best  200.7 us, typical  197.3 us
+byte  2: e5   202.2 us   next best  201.7 us, typical  198.1 us
+byte  3: 57   198.7 us   next best  198.5 us, typical  195.7 us
+byte  4: 15   201.3 us   next best  201.2 us, typical  197.9 us
+byte  5: bf   203.2 us   next best  202.9 us, typical  199.0 us
+byte  6: 45   201.3 us   next best  201.0 us, typical  197.7 us
+byte  7: 5d   197.6 us   next best  197.4 us, typical  195.5 us
+byte  8: b8   200.4 us   next best  199.9 us, typical  196.4 us
+byte  9: d7   201.0 us   next best  200.8 us, typical  196.5 us
+byte 10: ba   200.1 us   next best  199.7 us, typical  195.0 us
+byte 11: d0   199.6 us   next best  198.4 us, typical  195.3 us
+byte 12: 01   200.0 us   next best  199.8 us, typical  196.5 us
+byte 13: 46   199.8 us   next best  199.7 us, typical  196.8 us
+byte 14: 92   199.8 us   next best  199.5 us, typical  196.7 us
 byte 15: no value accepted: the tag is wrong
-tag: e404f1545c0becb6db954546c0b8fb.. (last byte unknown)
-80896 requests in 16.8 s
+tag: 80eee55715bf455db8d7bad0014692.. (last byte unknown)
+80896 requests in 17.2 s
 tagserver: 80896 messages checked, 0 accepted

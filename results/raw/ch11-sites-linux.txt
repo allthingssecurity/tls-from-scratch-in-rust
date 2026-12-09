@@ -1,0 +1,140 @@
+# veil get against the real sites, and curl -s with the same User-Agent. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; curl 8.5.0; 2026-12-09 08:12 UTC
+roots: 112 (the machine's trust store)
+
+## veil get https://example.com/ roots.pem > veil.html
+veil: connected to 172.66.147.243:443 in 8.2 ms
+veil: -> ClientHello, 189 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: server_name, application_layer_protocol_negotiation
+veil:    ALPN: the server picked http/1.1
+veil: <- Certificate: 4 certificate(s)
+veil:    [0] CN=example.com
+veil:        name example.com: matches DNS:example.com
+veil:        valid 2026-11-24 to 2027-02-22: ok on 2026-12-09
+veil:    [1] CN=Cloudflare TLS Issuing ECC CA 3
+veil:        signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+veil:        CA:TRUE, keyCertSign; valid 2025-05-29 to 2035-05-27: ok
+veil:    [2] CN=SSL.com TLS Transit ECC CA R2
+veil:        signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2022-10-21 to 2037-10-17: ok
+veil:    root CN=SSL.com TLS ECC Root CA 2022, in the trust store
+veil:        signed [2]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2022-08-25 to 2046-08-19: ok
+veil:    not needed: [3]
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil:    (checking the chain and this signature: 35.6 ms)
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake: 45.3 ms
+veil: -> GET / HTTP/1.1: 94 bytes, one record of 116 bytes
+veil: <- HTTP/1.1 200 OK
+veil:    Content-Type: text/html; charset=utf-8
+veil:    body: 577 bytes (Transfer-Encoding: chunked)
+veil: <- 2 records of data (931 bytes), 0 NewSessionTicket set aside, 0 KeyUpdate
+veil: <- close_notify
+## page: veil 577 bytes, curl 577 bytes: identical
+
+## veil get https://cloudflare.com/ roots.pem > veil.html
+veil: connected to 104.16.133.229:443 in 34.0 ms
+veil: -> ClientHello, 192 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: server_name, application_layer_protocol_negotiation
+veil:    ALPN: the server picked http/1.1
+veil: <- Certificate: 3 certificate(s)
+veil:    [0] CN=cloudflare.com
+veil:        name cloudflare.com: matches DNS:cloudflare.com
+veil:        valid 2026-11-03 to 2027-02-01: ok on 2026-12-09
+veil:    [1] CN=WE1
+veil:        signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+veil:        CA:TRUE, keyCertSign; valid 2023-12-13 to 2029-02-20: ok
+veil:    root CN=GTS Root R4, in the trust store
+veil:        signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2016-06-22 to 2036-06-22: ok
+veil:    not needed: [2]
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil:    (checking the chain and this signature: 26.4 ms)
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake: 37.5 ms
+veil: -> GET / HTTP/1.1: 97 bytes, one record of 119 bytes
+veil: <- HTTP/1.1 301 Moved Permanently
+veil:    Content-Type: text/html; charset=UTF-8
+veil:    Location: https://www.cloudflare.com/
+veil:    body: 167 bytes (Transfer-Encoding: chunked)
+veil: <- 2 records of data (1177 bytes), 0 NewSessionTicket set aside, 0 KeyUpdate
+veil: <- close_notify
+## page: veil 167 bytes, curl 167 bytes: identical
+
+## veil get https://www.google.com/ roots.pem > veil.html
+veil: connected to 142.251.156.119:443 in 15.4 ms
+veil: -> ClientHello, 192 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: application_layer_protocol_negotiation
+veil:    ALPN: the server picked http/1.1
+veil: <- Certificate: 3 certificate(s)
+veil:    [0] CN=www.google.com
+veil:        name www.google.com: matches DNS:www.google.com
+veil:        valid 2026-11-03 to 2027-01-26: ok on 2026-12-09
+veil:    [1] CN=WE2
+veil:        signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+veil:        CA:TRUE, keyCertSign; valid 2023-12-13 to 2029-02-20: ok
+veil:    root CN=GTS Root R4, in the trust store
+veil:        signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2016-06-22 to 2036-06-22: ok
+veil:    not needed: [2]
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil:    (checking the chain and this signature: 26.2 ms)
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake: 60.9 ms
+veil: -> GET / HTTP/1.1: 97 bytes, one record of 119 bytes
+veil: <- HTTP/1.1 200 OK
+veil:    Content-Type: text/html; charset=ISO-8859-1
+veil:    body: 92001 bytes (Transfer-Encoding: chunked)
+veil: <- 75 records of data (93594 bytes), 0 NewSessionTicket set aside, 0 KeyUpdate
+veil: <- connection closed without close_notify
+## page: veil 92001 bytes, curl 91892 bytes: differ (20 lines of diff)
+   10 of 169 lines differ; the first 3 changes:
+   veil 'e</title><script nonce="Jeb7SMjdIZ_ymI4cvjH2wg">(function(){var '
+   curl 'e</title><script nonce="lU5-456p88KQhyAemOpiaw">(function(){var '
+   veil '</script><script nonce="Jeb7SMjdIZ_ymI4cvjH2wg">;this.gbar_={CON'
+   curl '</script><script nonce="lU5-456p88KQhyAemOpiaw">;this.gbar_={CON'
+   veil '}</style><script nonce="Jeb7SMjdIZ_ymI4cvjH2wg">(function(){wind'
+   curl '}</style><script nonce="lU5-456p88KQhyAemOpiaw">(function(){wind'
+
+## veil get https://github.com/ roots.pem > veil.html
+veil: connected to 20.207.73.82:443 in 133.0 ms
+veil: -> ClientHello, 188 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: server_name, application_layer_protocol_negotiation
+veil:    ALPN: the server picked http/1.1
+veil: <- Certificate: 3 certificate(s)
+veil:    [0] CN=github.com
+veil:        name github.com: matches DNS:github.com
+veil:        valid 2026-10-30 to 2027-01-27: ok on 2026-12-09
+veil:    [1] CN=Sectigo Public Server Authentication CA DV E36
+veil:        signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+veil:        CA:TRUE, keyCertSign; valid 2021-03-22 to 2036-03-21: ok
+veil:    root CN=Sectigo Public Server Authentication Root E46, in the trust store
+veil:        signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2021-03-22 to 2046-03-21: ok
+veil:    not needed: [2]
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil:    (checking the chain and this signature: 26.2 ms)
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake: 55.8 ms
+veil: -> GET / HTTP/1.1: 93 bytes, one record of 115 bytes
+veil: <- HTTP/1.1 200 OK
+veil:    Content-Type: text/html; charset=utf-8
+veil:    body: 539698 bytes (Transfer-Encoding: chunked)
+veil: <- 44 records of data (545704 bytes), 2 NewSessionTicket set aside, 0 KeyUpdate
+veil: <- close_notify
+## page: veil 539698 bytes, curl 539565 bytes: differ (14 lines of diff)
+   7 of 511 lines differ; the first 3 changes:
+   veil 'etch-nonce" content="v2:eead59cc-452b-6d10-bd66-6165a7ace89f">'
+   curl 'etch-nonce" content="v2:3c246575-8b67-aee1-3e03-6d6fbec86a99">'
+   veil 'e="request-id" content="2086:29072F:A5F1DC:EE0523:6B190D62" data'
+   curl 'e="request-id" content="0586:3A4973:A5FA96:EE1F1E:6B190D63" data'
+   veil 'me="ui-target" content="canary-2">'
+   curl 'me="ui-target" content="full">'

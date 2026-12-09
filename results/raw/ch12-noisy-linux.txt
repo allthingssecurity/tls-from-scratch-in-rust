@@ -1,0 +1,20 @@
+# The noisy clock. linux: Linux 6.8.0-134-generic, aarch64, 2 CPUs, aarch64 (a VM: timings are not bare metal); rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09T08:16Z
+## cargo run --release --bin noisyclock
+clock 97, Bob's secret s = 31, noise from -2 to 2
+Bob's public pairs (a, b = a*s + noise):
+  pair 0: a = 12, b = 82   (noise +1)
+  pair 1: a = 45, b = 35   (noise -2)
+  pair 2: a = 70, b = 38   (noise +2)
+  pair 3: a = 33, b = 52   (noise -1)
+  pair 4: a = 88, b = 11   (noise -1)
+  pair 5: a =  5, b = 59   (noise +1)
+without noise pair 0 would say b = 81:
+  s = 81 * inverse(12) = 81 * 89 = 31
+with noise, b * inverse(a) for each pair: [23, 87, 92, 78, 85, 70]
+Alice sends the bit 1: adds pairs [0, 2, 3] and 48 to b:
+  u = 18, v = 26
+  Bob: v - u*s = 50, nearer 48: the bit is 1
+Alice sends the bit 0: adds pairs [0, 2, 3]:
+  u = 18, v = 75
+  Bob: v - u*s = 2, nearer 0: the bit is 0
+Eve tries all 97 secrets; every pair within 2 only for s = [31]

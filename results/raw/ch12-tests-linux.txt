@@ -1,0 +1,3 @@
+# cargo test. linux: Linux 6.8.0-134-generic, aarch64, 2 CPUs, aarch64 (a VM: timings are not bare metal); rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09T08:16Z
+running 103 tests
+test result: ok. 102 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.90s

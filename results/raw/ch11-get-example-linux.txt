@@ -1,0 +1,31 @@
+# veil get https://example.com/ (stderr). linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; curl 8.5.0; 2026-12-09 08:12 UTC
+veil: connected to 172.66.147.243:443 in 8.2 ms
+veil: -> ClientHello, 189 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: server_name, application_layer_protocol_negotiation
+veil:    ALPN: the server picked http/1.1
+veil: <- Certificate: 4 certificate(s)
+veil:    [0] CN=example.com
+veil:        name example.com: matches DNS:example.com
+veil:        valid 2026-11-24 to 2027-02-22: ok on 2026-12-09
+veil:    [1] CN=Cloudflare TLS Issuing ECC CA 3
+veil:        signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+veil:        CA:TRUE, keyCertSign; valid 2025-05-29 to 2035-05-27: ok
+veil:    [2] CN=SSL.com TLS Transit ECC CA R2
+veil:        signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2022-10-21 to 2037-10-17: ok
+veil:    root CN=SSL.com TLS ECC Root CA 2022, in the trust store
+veil:        signed [2]: ecdsa-with-SHA384, key EC P-384: good signature
+veil:        CA:TRUE, keyCertSign; valid 2022-08-25 to 2046-08-19: ok
+veil:    not needed: [3]
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil:    (checking the chain and this signature: 35.6 ms)
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake: 45.3 ms
+veil: -> GET / HTTP/1.1: 94 bytes, one record of 116 bytes
+veil: <- HTTP/1.1 200 OK
+veil:    Content-Type: text/html; charset=utf-8
+veil:    body: 577 bytes (Transfer-Encoding: chunked)
+veil: <- 2 records of data (931 bytes), 0 NewSessionTicket set aside, 0 KeyUpdate
+veil: <- close_notify

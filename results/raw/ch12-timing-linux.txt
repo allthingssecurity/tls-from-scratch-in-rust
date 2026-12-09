@@ -1,0 +1,75 @@
+# The timing attack, --release, 21 answers per guessed value. linux: Linux 6.8.0-134-generic, aarch64, 2 CPUs, aarch64 (a VM: timings are not bare metal); rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09T08:16Z
+## Alice's message: Bob, pay Carol 100 euros today. Alice
+## sealed (veil gcm seal key.bin 000000000000000000000001): fb5e7ec55e3f68c3980dc6913f461ea4069638df35ec9a6e70ed574e07c6a9b1ab36e5f0de140c87a034526531992a1b6b30d95095
+## Mallory's version, byte 15 XOR 08 (nonce, ciphertext): 000000000000000000000001fb5e7ec55e3f68c3980dc6913f461eac069638df35ec9a6e70ed574e07c6a9b1ab36e5f0de
+## the right tag for it (from veil gcm seal of the 900 message): 2da577fd1253b5d05586e76b74ccae69
+
+## tagserver 7012 key.bin leaky 0
+## guesstag 7012 <Mallory's version> 21
+tagserver: leaky, 0 ns per byte, listening on 7012
+byte  0: 78     6.7 us   next best    6.6 us, typical    6.4 us
+byte  1: 37     6.6 us   next best    6.6 us, typical    6.4 us
+byte  2: c3     6.7 us   next best    6.6 us, typical    6.4 us
+byte  3: e4     6.6 us   next best    6.6 us, typical    6.4 us
+byte  4: e4     6.7 us   next best    6.7 us, typical    6.5 us
+byte  5: ff     6.6 us   next best    6.6 us, typical    6.4 us
+byte  6: 9f     6.7 us   next best    6.6 us, typical    6.4 us
+byte  7: 4c     6.6 us   next best    6.6 us, typical    6.5 us
+byte  8: 0d     6.6 us   next best    6.5 us, typical    6.4 us
+byte  9: e3     6.7 us   next best    6.7 us, typical    6.5 us
+byte 10: d8     6.6 us   next best    6.6 us, typical    6.4 us
+byte 11: d8     6.7 us   next best    6.7 us, typical    6.5 us
+byte 12: 41     6.8 us   next best    6.7 us, typical    6.5 us
+byte 13: e3     6.6 us   next best    6.6 us, typical    6.4 us
+byte 14: c2     6.7 us   next best    6.7 us, typical    6.4 us
+byte 15: no value accepted: the tag is wrong
+tag: 7837c3e4e4ff9f4c0de3d8d841e3c2.. (last byte unknown)
+80896 requests in 0.7 s
+tagserver: 80896 messages checked, 0 accepted
+
+## tagserver 7012 key.bin leaky 10000
+## guesstag 7012 <Mallory's version> 21
+tagserver: leaky, 10000 ns per byte, listening on 7012
+byte  0: 2d    26.6 us   next best   17.0 us, typical   16.6 us
+byte  1: a5    36.5 us   next best   27.5 us, typical   26.7 us
+byte  2: 77    46.7 us   next best   37.4 us, typical   36.6 us
+byte  3: fd    56.8 us   next best   47.6 us, typical   46.8 us
+byte  4: 12    67.0 us   next best   57.9 us, typical   56.9 us
+byte  5: 53    77.2 us   next best   67.8 us, typical   67.0 us
+byte  6: b5    87.0 us   next best   77.8 us, typical   77.0 us
+byte  7: d0    96.7 us   next best   87.8 us, typical   87.0 us
+byte  8: 55   107.4 us   next best   98.0 us, typical   97.2 us
+byte  9: 86   117.6 us   next best  107.9 us, typical  107.2 us
+byte 10: e7   127.0 us   next best  118.0 us, typical  117.2 us
+byte 11: 6b   136.9 us   next best  127.9 us, typical  127.2 us
+byte 12: 74   146.9 us   next best  138.0 us, typical  137.2 us
+byte 13: cc   157.7 us   next best  148.0 us, typical  147.3 us
+byte 14: ae   168.0 us   next best  158.1 us, typical  157.5 us
+byte 15: 69  the only value accepted
+tag: 2da577fd1253b5d05586e76b74ccae69
+bob: accepted: Bob, pay Carol 900 euros today. Alice
+80746 requests in 7.3 s
+tagserver: 80746 messages checked, 1 accepted
+
+## tagserver 7012 key.bin constant 10000
+## guesstag 7012 <Mallory's version> 21
+tagserver: constant, 10000 ns per byte, listening on 7012
+byte  0: d2   168.1 us   next best  168.0 us, typical  167.3 us
+byte  1: c9   168.0 us   next best  168.0 us, typical  167.4 us
+byte  2: d0   168.0 us   next best  168.0 us, typical  167.5 us
+byte  3: c8   168.0 us   next best  168.0 us, typical  167.4 us
+byte  4: 5e   168.0 us   next best  167.9 us, typical  167.3 us
+byte  5: fb   167.9 us   next best  167.8 us, typical  167.2 us
+byte  6: 7d   168.0 us   next best  168.0 us, typical  167.5 us
+byte  7: 4b   168.2 us   next best  168.1 us, typical  167.5 us
+byte  8: 7f   167.8 us   next best  167.8 us, typical  167.4 us
+byte  9: d5   168.1 us   next best  168.0 us, typical  167.5 us
+byte 10: a6   168.0 us   next best  167.9 us, typical  167.4 us
+byte 11: 04   168.1 us   next best  168.0 us, typical  167.5 us
+byte 12: 81   168.0 us   next best  168.0 us, typical  167.5 us
+byte 13: bd   168.1 us   next best  168.1 us, typical  167.6 us
+byte 14: 1a   168.1 us   next best  168.0 us, typical  167.4 us
+byte 15: no value accepted: the tag is wrong
+tag: d2c9d0c85efb7d4b7fd5a60481bd1a.. (last byte unknown)
+80896 requests in 13.9 s
+tagserver: 80896 messages checked, 0 accepted

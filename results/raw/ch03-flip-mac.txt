@@ -1,20 +1,20 @@
 # Mallory changes what she cannot read (section 3.8). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
 ## Alice's message (37 bytes): Bob, pay Carol 100 euros today. Alice
-## Alice: veil ctr key.bin 000000000000000000000001 < pay.txt | nc 127.0.0.1 7000
+## Alice: veil ctr key.bin 000000000000000000000001 < pay.txt | nc 127.0.0.1 7400
 ## what Alice sent (xxd pay.ctr):
 00000000: 0ec5 d72c 18b6 2d53 7090 3bcf d7a5 51af  ...,..-Sp.;...Q.
 00000010: add5 9524 2495 7a43 3118 a0a0 fc25 634c  ...$$.zC1....%cL
 00000020: f85d 758a 1b                             .]u..
 ## '1' is 0x31, '9' is 0x39: 0x31 XOR 0x39 = 08
-## Mallory: relay 7000 7001 --xor 15:08; the relay's terminal:
-relay: listening on 127.0.0.1:7000, passing to 7001
+## Mallory: relay 7400 7401 --xor 15:08; the relay's terminal:
+relay: listening on 127.0.0.1:7400, passing to 7401
 relay: connection 1
 Mallory: byte 15: af XOR 08 = a7
 Alice -> Bob, 37 bytes
   0000  0e c5 d7 2c 18 b6 2d 53 70 90 3b cf d7 a5 51 a7  ...,..-Sp.;...Q.
   0010  ad d5 95 24 24 95 7a 43 31 18 a0 a0 fc 25 63 4c  ...$$.zC1....%cL
   0020  f8 5d 75 8a 1b                                   .]u..
-## Bob: nc -l 7001 | veil ctr key.bin 000000000000000000000001
+## Bob: nc -l 7401 | veil ctr key.bin 000000000000000000000001
 Bob, pay Carol 900 euros today. Alice
 ## the keystream byte at 15 (XOR of pay.ctr and pay.txt there):
 9e

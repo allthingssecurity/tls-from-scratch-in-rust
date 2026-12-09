@@ -1,7 +1,7 @@
 # The relay again (section 5.8). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
 ## key.bin (a test key): 6b9b22dcd216cbde8d7b2a2845220d6b
-## Alice: veil gcm send key.bin N 'account 4711' < pay.txt | nc 127.0.0.1 7000
-## Bob:   nc -l 7001 | veil gcm receive key.bin bob.count
+## Alice: veil gcm send key.bin N 'account 4711' < pay.txt | nc 127.0.0.1 7400
+## Bob:   nc -l 7401 | veil gcm receive key.bin bob.count
 ## message 1, the envelope (xxd msg1.env):
 00000000: 0000 0000 0000 0000 0000 0001 0c61 6363  .............acc
 00000010: 6f75 6e74 2034 3731 31fb 5e7e c55e 3f68  ount 4711.^~.^?h
@@ -12,17 +12,17 @@
 ## message 1, relay without Mallory; Bob's terminal:
 veil: message 1, header "account 4711"
 Bob, pay Carol 100 euros today. Alice
-## message 2, Mallory: relay 7000 7001 --xor 40:08 ('1' of 100)
+## message 2, Mallory: relay 7400 7401 --xor 40:08 ('1' of 100)
 Mallory: byte 40: 4e XOR 08 = 46
 ## Bob's terminal:
 veil: message 2, header "account 4711"
 veil: error: message 2: tag does not match: refused
-## message 3, Mallory: relay 7000 7001 --xor 24:08 (last digit of the header)
+## message 3, Mallory: relay 7400 7401 --xor 24:08 (last digit of the header)
 Mallory: byte 24: 31 XOR 08 = 39
 ## Bob's terminal:
 veil: message 3, header "account 4719"
 veil: error: message 3: tag does not match: refused
-## Mallory replays capture-1.bin: nc 127.0.0.1 7001 < capture-1.bin
+## Mallory replays capture-1.bin: nc 127.0.0.1 7401 < capture-1.bin
 ## Bob's terminal:
 veil: message 1, header "account 4711"
 veil: error: message 1: not after 1: refused

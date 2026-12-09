@@ -182,8 +182,11 @@ impl Connection {
                 // OpenSSL's client, refusing the server's certificate before
                 // it has keys of its own, sends its alert plain; take it
                 // while nothing sealed has come in (never a close_notify)
-                Some(p) if r.content_type == record::ALERT && p.seq == 0
-                    && self.secrets.is_none() && r.body.get(1) != Some(&0) =>
+                Some(p)
+                    if r.content_type == record::ALERT
+                        && p.seq == 0
+                        && self.secrets.is_none()
+                        && r.body.get(1) != Some(&0) =>
                 {
                     (r.content_type, r.body)
                 }

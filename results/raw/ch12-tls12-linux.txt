@@ -1,0 +1,37 @@
+# TLS 1.2 at the real sites: openssl s_client -tls1_2. linux: Linux 6.8.0-134-generic, aarch64, 2 CPUs, aarch64 (a VM: timings are not bare metal); rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09T08:16Z
+## example.com: openssl s_client -connect example.com:443 -tls1_2 -trace
+    ServerHello, Length=63
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x6B190E63
+        random_bytes (len=28): C02EC46AC5D945AA6BA245B5855D06B95449D12D444F574E47524401
+New, TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305
+## example.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256
+## cloudflare.com: openssl s_client -connect cloudflare.com:443 -tls1_2 -trace
+    ServerHello, Length=63
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x6B190E63
+        random_bytes (len=28): A4A583B1DD5F6EAE8D9B7BC23A7DEC6D5766B133444F574E47524401
+New, TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305
+## cloudflare.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256
+## www.google.com: openssl s_client -connect www.google.com:443 -tls1_2 -trace
+    ServerHello, Length=59
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0x6B190E64
+        random_bytes (len=28): 576D8662E0A1AA505FDB3DEDA803D8E6D6E87F48444F574E47524401
+New, TLSv1.2, Cipher is ECDHE-ECDSA-CHACHA20-POLY1305
+## www.google.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256
+## github.com: openssl s_client -connect github.com:443 -tls1_2 -trace
+    ServerHello, Length=61
+      server_version=0x303 (TLS 1.2)
+      Random:
+        gmt_unix_time=0xBD24AF5A
+        random_bytes (len=28): C9B296E0488B426127EEB7B7F87D8D6FD2B1D8CB444F574E47524401
+New, TLSv1.2, Cipher is ECDHE-ECDSA-AES128-GCM-SHA256
+## github.com, offering only RSA key transport: -tls1_2 -cipher AES128-GCM-SHA256
+New, TLSv1.2, Cipher is AES128-GCM-SHA256

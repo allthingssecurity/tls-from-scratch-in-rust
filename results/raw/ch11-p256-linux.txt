@@ -1,0 +1,9 @@
+# veil against a server that offers only P-256 key exchange. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; curl 8.5.0; 2026-12-09 08:12 UTC
+## openssl s_server -accept 127.0.0.1:8444 -cert localhost.pem -key localhost.key -tls1_3 -groups P-256 -www
+## veil get https://localhost:8444/ ourroot.pem
+veil: connected to 127.0.0.1:8444 in 0.1 ms
+veil: -> ClientHello, 187 bytes
+veil: error: received alert handshake_failure (40)
+(exit 1)
+## what s_server printed
+error:0A000065:SSL routines:final_key_share:no suitable key share:../ssl/statem/extensions.c:1413:

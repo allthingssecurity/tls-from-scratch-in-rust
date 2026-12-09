@@ -1,7 +1,7 @@
 # The nonce outside the seal (section 5.1). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
 ## Alice: nonce 000000000000000000000001, then veil ctr key.bin 000000000000000000000001 < pay.txt | veil tag mac.key
 ## 81 bytes: 12 of nonce, 37 of ciphertext, 32 of tag
-## Mallory: relay 7000 7001 --xor 11:03; the relay's terminal:
+## Mallory: relay 7400 7401 --xor 11:03; the relay's terminal:
 relay: connection 1
 Mallory: byte 11: 01 XOR 03 = 02
 Alice -> Bob, 81 bytes

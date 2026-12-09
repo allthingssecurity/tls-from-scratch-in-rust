@@ -92,7 +92,11 @@ fn handshake(
     let chosen = hs::chosen_protocol(&msg[4..])?;
     transcript.add(&msg);
     let names: Vec<String> = exts.into_iter().map(hs::extension_name).collect();
-    let shown = if names.is_empty() { "(none)".to_string() } else { names.join(", ") };
+    let shown = if names.is_empty() {
+        "(none)".to_string()
+    } else {
+        names.join(", ")
+    };
     log(format!("<- EncryptedExtensions: {shown}"));
     if let Some(p) = &chosen {
         if !protocols.contains(&p.as_str()) {

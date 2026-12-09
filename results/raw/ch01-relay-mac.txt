@@ -1,7 +1,7 @@
 # The relay (chapter 1, sections 1.1 and 1.5). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
-## Bob: nc -l 7001 ; Alice: printf ... | nc 127.0.0.1 7000
+## Bob: nc -l 7401 ; Alice: printf ... | nc 127.0.0.1 7400
 ## the relay's terminal:
-relay: listening on 127.0.0.1:7000, passing to 7001
+relay: listening on 127.0.0.1:7400, passing to 7401
 relay: connection 1
 Alice -> Bob, 35 bytes
   0000  75 73 65 72 20 61 6c 69 63 65 0a 70 61 73 73 77  user alice.passw
@@ -27,6 +27,6 @@ Alice -> Bob, 52 bytes
 ## Bob's terminal, connection 1:
 user alice
 password tulip-river-42
-## Bob's terminal, connection 2 (nc -l 7001 | veil decrypt key.bin):
+## Bob's terminal, connection 2 (nc -l 7401 | veil decrypt key.bin):
 user alice
 password tulip-river-42

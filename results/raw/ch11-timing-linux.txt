@@ -1,0 +1,9 @@
+# Handshake time (TCP connected to handshake done), --release. linux: Linux 6.8.0-134-generic, aarch64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; curl 8.5.0; 2026-12-09 08:12 UTC
+## against veil serve on 127.0.0.1 (no network)
+veil: median 12.4 ms, min 12.1, max 12.7 (15 runs)
+      of which checking signatures: median 12.1 ms, min 11.8, max 12.4 (15 runs)
+curl: median 3.1 ms, min 3.0, max 3.3 (15 runs)
+## against example.com (over the network)
+veil: median 45.7 ms, min 44.5, max 47.1 (15 runs)
+      of which checking signatures: median 35.6 ms, min 35.2, max 37.2 (15 runs)
+curl: median 11.9 ms, min 10.5, max 15.2 (15 runs)

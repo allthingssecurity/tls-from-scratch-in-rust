@@ -1,20 +1,20 @@
 # Two strangers through the relay, with X25519 (section 7.10). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
-## Bob: printf '%s' 'See you there. Bob' | veil x25519 listen 7001 bob.key
+## Bob: printf '%s' 'See you there. Bob' | veil x25519 listen 7401 bob.key
 bob: my public key      de9edb7d7b7dc1b4...
 bob: Alice's public key 8520f0098930a754...
 bob: shared secret      4a5d9d5ba4ce2de1...
 bob: AES key            dead45a1d43d6902aa9240b43c0d75a0
 bob: sent 34 sealed bytes, got 70
 bob: Alice says: "Meet me at the north gate of the park at nine tonight."
-## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil x25519 connect 7000 alice.key
+## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil x25519 connect 7400 alice.key
 alice: my public key      8520f0098930a754...
 alice: Bob's public key   de9edb7d7b7dc1b4...
 alice: shared secret      4a5d9d5ba4ce2de1...
 alice: AES key            dead45a1d43d6902aa9240b43c0d75a0
 alice: sent 70 sealed bytes, got 34
 alice: Bob says: "See you there. Bob"
-## the relay (Eve): relay 7000 7001
-relay: listening on 127.0.0.1:7000, passing to 7001
+## the relay (Eve): relay 7400 7401
+relay: listening on 127.0.0.1:7400, passing to 7401
 relay: connection 1
 Alice -> Bob, 32 bytes
   0000  85 20 f0 09 89 30 a7 54 74 8b 7d dc b4 3e f7 5a  . ...0.Tt.}..>.Z

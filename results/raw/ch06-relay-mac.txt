@@ -1,20 +1,20 @@
 # Two strangers through the relay (section 6.10). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
-## Bob: printf '%s' 'See you there. Bob' | veil dh listen 7001 bob.key
+## Bob: printf '%s' 'See you there. Bob' | veil dh listen 7401 bob.key
 bob: my public key      cee8e7eaeb89c34d...
 bob: Alice's public key dfdb46615cff94f0...
 bob: shared secret      ec0a6feadb02bfae...
 bob: AES key            496857cedbd3e983f6d48f6157b5e06d
 bob: sent 34 sealed bytes, got 70
 bob: Alice says: "Meet me at the north gate of the park at nine tonight."
-## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil dh connect 7000 alice.key
+## Alice: printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil dh connect 7400 alice.key
 alice: my public key      dfdb46615cff94f0...
 alice: Bob's public key   cee8e7eaeb89c34d...
 alice: shared secret      ec0a6feadb02bfae...
 alice: AES key            496857cedbd3e983f6d48f6157b5e06d
 alice: sent 70 sealed bytes, got 34
 alice: Bob says: "See you there. Bob"
-## the relay (Eve): relay 7000 7001
-relay: listening on 127.0.0.1:7000, passing to 7001
+## the relay (Eve): relay 7400 7401
+relay: listening on 127.0.0.1:7400, passing to 7401
 relay: connection 1
 Alice -> Bob, 256 bytes
   0000  df db 46 61 5c ff 94 f0 fd dc d1 41 e3 52 d1 80  ..Fa\......A.R..

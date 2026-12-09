@@ -1,0 +1,40 @@
+# Tags moved on 2026-12-09: each chNN is now a side commit on its old snapshot
+# with only the script/portability fixes (4e88b56, 410422e, edf6dae, 863e9be
+# where the files exist). The tags were never pushed.
+# tag   old                                       new
+ch01    d7a0debdbc32aaea69bcd3a71670b03ec8dfe4a8  91699dcdcc1f5ad70c634cf033a8a78d12676a4f
+ch02    53479e616cf8b93e9c3112fa2e1c8a0d69ed0ac9  721f467f82df5d7b1e4e46a4e202bb64b769dc0b
+ch03    5a07df0c3a19f6dec83048957db4f9e77feb3ef3  fe37c5fe0924e272a76d5940421ce419ace6b737
+ch04    a147ddbbb167f8412ac567c5ed076ccc7b651997  f2c00a61d62680b00f86ea4fbd49a32d83bd7a8d
+ch05    5fcba81d5619314d68c025c8d433ab759f789c92  581bc812cf369bc91cb14f228285cca2f9a83450
+ch06    5e1b39730dcfae857db25f1620e264005d3cf5b4  0b5a1c439ca3fb8d527dfc2e1634f36d99d5f1ad
+ch07    5ce698d80946c2b36420436c85ec83be44d86020  c59c2f5920a8fcf91450669c813d0608a21a02df
+ch08    ffdf19a286b6f4ae33a823c096e3a99e8cd5ebb4  3015b319b9d3d0c53bbbbe40276b92788a4f0cd9
+ch09    635ae7db5125b55768aa28f3ec221da199ed1a5c  5ca7a76b6e81a9c7e0d310119bcc149fd90abe4a
+ch10    5956c23f84be21019949746a7a052b5c994fdd5e  34f7a76e04045920848827796ee5e21dce082308
+ch11    5908503ffa800fc28a647336029791139cc21852  d9564833201f2f2f8fe0e72755db8ff5d65dc592
+ch12    d81bd323f46989be81857efeab000ab65717f067  8c3f78707b9eb1ba2031d4321ce39f2fc56d31f7
+# Checked: check-listings.py --tag chNN chNN-*.md: 0 problems for ch01 to ch12.
+# ch01 and ch05 run.sh at the new tags pass on the Mac (RELAY_PORT=7100: macOS
+# ControlCenter's AirPlay Receiver held port 7000) and on the Linux box.
+#
+# Tags moved again on 2026-12-09: each chNN is a side commit on the tag above
+# with the port change (relay 7000/7001 -> 7400/7401, ch12's tag checker
+# 7012 -> 7412) in the files that exist at the tag, and the relay's check that
+# nobody already answers on its port (macOS AirPlay Receiver holds 7000).
+# tag   old                                       new
+ch01    91699dcdcc1f5ad70c634cf033a8a78d12676a4f  96853577de8a46cf442740d48c8a6b19b7278829
+ch02    721f467f82df5d7b1e4e46a4e202bb64b769dc0b  1f7823947c51c24ab39c8d14a2e030d28fab4b85
+ch03    fe37c5fe0924e272a76d5940421ce419ace6b737  6c59723c1bf60f7889d080b1db5d1acee2d4146c
+ch04    f2c00a61d62680b00f86ea4fbd49a32d83bd7a8d  ed09ebbd04190fc4996913d460aca9952a613871
+ch05    581bc812cf369bc91cb14f228285cca2f9a83450  30fd87dbf04cc3f9bd1a478416f3e1e73248ea39
+ch06    0b5a1c439ca3fb8d527dfc2e1634f36d99d5f1ad  9b72fd2fb07247b4103e96c2fd9e547514b53849
+ch07    c59c2f5920a8fcf91450669c813d0608a21a02df  e023baf5b6a10bae137a8ed0cf7d1873fdc3ccd8
+ch08    3015b319b9d3d0c53bbbbe40276b92788a4f0cd9  6cba3b36606e6ebbf894e385a60b78b6632e0061
+ch09    5ca7a76b6e81a9c7e0d310119bcc149fd90abe4a  4aaca44e6dac471684a27c9b3119e90fe517d615
+ch10    34f7a76e04045920848827796ee5e21dce082308  36bd2f2d68703a49508020ace722bf16452e0c33
+ch11    d9564833201f2f2f8fe0e72755db8ff5d65dc592  b44ef9ab8c6b52d5517a0a6e944e96c09fa77c5e
+ch12    8c3f78707b9eb1ba2031d4321ce39f2fc56d31f7  f807551ed069f0e9487068eeecfc77d4f1727ff5
+# Checked: check-listings.py --tag chNN chNN-*.md: 0 problems for ch01 to ch12.
+# run.sh of ch01, ch03 to ch08 and ch12 (OFFLINE=1) at the new tags pass on the
+# Mac with RELAY_PORT and TAG_PORT unset.

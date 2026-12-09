@@ -1,0 +1,9 @@
+# RSA key transport, tiny numbers (n = 3233, e = 17, d = 2753). linux: Linux 6.8.0-134-generic, aarch64, 2 CPUs, aarch64 (a VM: timings are not bare metal); rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.0.13; 2026-12-09T08:16Z
+## Alice's secret 1234, sent as 1234^17 mod 3233; Bob opens it
+## with d; years later Eve, holding the recording and the stolen d,
+## does the same: echo 'powmod ...' | veil calc
+powmod 1234 17 3233
+powmod 2183 2753 3233
+## veil calc:
+2183
+1234
