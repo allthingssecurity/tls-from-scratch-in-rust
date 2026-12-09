@@ -1,0 +1,8 @@
+# Trying every divisor, --release (section 8.3). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Apple M4 Pro
+## cargo run --release --example factor_time
+n = 4611685975477714963 (62 bits)
+run 1: found 2147483629 after 1073741814 tries in 0.52 s (2058 million tries per second)
+run 2: found 2147483629 after 1073741814 tries in 0.59 s (1815 million tries per second)
+run 3: found 2147483629 after 1073741814 tries in 0.56 s (1914 million tries per second)
+2048 bits: about 2^1023 tries at 1914 million per second = 10^291 years

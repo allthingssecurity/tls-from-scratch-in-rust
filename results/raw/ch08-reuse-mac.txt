@@ -1,0 +1,9 @@
+# A reused nonce on P-256, --release. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## cargo run --release --example nonce_reuse
+two P-256 signatures by Bob, one nonce:
+  r1 = efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716
+  r2 = efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716
+Mallory: k = (e1 - e2) / (s1 - s2) = a6e3c57dd01abe90086538398355dd4c3b17aa873382b0f24d6129493d8aad60
+Mallory: d = (s1*k - e1) / r      = c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721
+Bob's private key, for comparison  = c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721
+Mallory signs "Bob, pay Mallory 1000000 euros today." as Bob; checked with Bob's public key: good signature

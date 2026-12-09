@@ -3,10 +3,15 @@
 pub mod aes;
 pub mod bignum;
 pub mod ctr;
+pub mod curve;
 pub mod dh;
+pub mod ecdsa;
 pub mod gcm;
+pub mod hashalg;
 pub mod hmac;
 pub mod random;
+pub mod rfc6979;
+pub mod rsa;
 pub mod sha256;
 pub mod sha384;
 pub mod tinycurve;

@@ -19,7 +19,12 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | curve points|add|mul|walk ... \
                      | x25519 public KEYFILE \
                      | x25519 secret KEYFILE THEIRS \
-                     | x25519 listen|connect PORT KEYFILE | --version";
+                     | x25519 listen|connect PORT KEYFILE \
+                       [--sign|--check KEYTEXT] \
+                     | rsa verify pkcs1|pss sha256|sha384 KEYTEXT SIGFILE \
+                     | ecdsa sign sha256|sha384 KEYTEXT \
+                     | ecdsa verify sha256|sha384 KEYTEXT SIGFILE \
+                     | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -62,8 +67,21 @@ fn main() {
         ["x25519", "public", key] => x25519_public(key),
         ["x25519", "secret", key, theirs] => x25519_secret(key, theirs),
         ["x25519", role @ ("listen" | "connect"), port, key] => {
-            x25519_talk(role, port, key)
+            x25519_talk(role, port, key, &Proof::Nothing)
         }
+        [
+            "x25519",
+            role @ ("listen" | "connect"),
+            port,
+            key,
+            flag,
+            text,
+        ] => x25519_signed(role, port, key, flag, text),
+        ["rsa", "verify", pad, hash, key, sig] => {
+            rsa_verify(pad, hash, key, sig)
+        }
+        ["ecdsa", "sign", hash, key] => ecdsa_sign(hash, key),
+        ["ecdsa", "verify", hash, key, sig] => ecdsa_verify(hash, key, sig),
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -410,7 +428,7 @@ fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
     let private = read_private(key_file)?;
     let group = veil::dh::Group::ffdhe2048();
     let mine = bytes256(&group.public_key(&private));
-    talk(role, port, &mine, &|theirs: &[u8]| {
+    talk(role, port, &mine, &Proof::Nothing, &|theirs: &[u8]| {
         let theirs = veil::bignum::Big::from_be_bytes(theirs);
         let secret = group.shared_secret(&private, &theirs);
         secret.map(|s| bytes256(&s)).map_err(|e| e.to_string())
@@ -420,14 +438,89 @@ fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
 /// `veil x25519 listen PORT KEYFILE` (Bob) and `veil x25519 connect PORT
 /// KEYFILE` (Alice): the same conversation with X25519 in place of the
 /// 2048-bit clock. Public keys are 32 bytes instead of 256.
-fn x25519_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
+fn x25519_talk(
+    role: &str,
+    port: &str,
+    key_file: &str,
+    proof: &Proof,
+) -> Result<(), String> {
     let private = read_x25519_key(key_file)?;
     let mine = veil::x25519::public_key(&private);
-    talk(role, port, &mine, &|theirs: &[u8]| {
+    talk(role, port, &mine, proof, &|theirs: &[u8]| {
         let theirs: [u8; 32] = theirs.try_into().expect("32 bytes");
         let secret = veil::x25519::shared_secret(&private, &theirs);
         secret.map(Vec::from).map_err(|e| e.to_string())
     })
+}
+
+/// `veil x25519 listen PORT KEYFILE --sign KEYTEXT` (Bob, with his private
+/// signing key) and `veil x25519 connect PORT KEYFILE --check KEYTEXT`
+/// (Alice, with Bob's public signing key): chapter 7's conversation, with
+/// Bob's public key signed.
+fn x25519_signed(
+    role: &str,
+    port: &str,
+    key: &str,
+    flag: &str,
+    text: &str,
+) -> Result<(), String> {
+    let (curve, q, d) = read_curve_key(text)?;
+    let proof = match (role, flag) {
+        ("listen", "--sign") => {
+            let d = d.ok_or(format!("{text}: no private key (priv)"))?;
+            Proof::Sign(curve, d)
+        }
+        ("connect", "--check") => Proof::Check(curve, q),
+        _ => return Err("Bob signs (listen --sign), Alice checks".into()),
+    };
+    x25519_talk(role, port, key, &proof)
+}
+
+/// Chapter 8: what a side does about signatures after the swap. Bob signs
+/// with his private signing key; Alice checks with his public one, which
+/// she got from him before this conversation.
+enum Proof {
+    Nothing,
+    Sign(veil::curve::Curve, veil::bignum::Big),
+    Check(veil::curve::Curve, veil::curve::Point),
+}
+
+/// Bob signs Alice's public key and his own, in that order, and sends r
+/// and s (32 bytes each on P-256). Alice checks the same 64 bytes of
+/// public keys, as she sent and received them, before she uses the secret.
+fn prove(
+    proof: &Proof,
+    conn: &mut std::net::TcpStream,
+    mine: &[u8],
+    theirs: &[u8],
+) -> Result<(), String> {
+    use veil::bignum::Big;
+    use veil::ecdsa::{Signature, sign, verify_message};
+    use veil::hashalg::HashAlg::Sha256;
+    match proof {
+        Proof::Nothing => Ok(()),
+        Proof::Sign(c, d) => {
+            let sig = sign(c, Sha256, d, &[theirs, mine].concat());
+            let len = c.size;
+            let r = sig.r.to_be_bytes(len).expect("r is below n");
+            let s = sig.s.to_be_bytes(len).expect("s is below n");
+            conn.write_all(&[&r[..], &s[..]].concat())
+                .map_err(|e| e.to_string())?;
+            println!("bob: {:<18} r = {}...", "signed both keys", hex(&r[..8]));
+            Ok(())
+        }
+        Proof::Check(c, q) => {
+            let mut rs = vec![0u8; 2 * c.size];
+            conn.read_exact(&mut rs).map_err(|e| e.to_string())?;
+            let (r, s) = rs.split_at(c.size);
+            let (r, s) = (Big::from_be_bytes(r), Big::from_be_bytes(s));
+            let both = [mine, theirs].concat();
+            verify_message(c, Sha256, q, &both, &Signature { r, s })
+                .map_err(|e| format!("Bob's signature: {e}: refused"))?;
+            println!("alice: {:<18} good", "Bob's signature");
+            Ok(())
+        }
+    }
 }
 
 /// A key exchange's last step: the other side's public key in, the shared
@@ -442,6 +535,7 @@ fn talk(
     role: &str,
     port: &str,
     mine: &[u8],
+    proof: &Proof,
     shared: Shared,
 ) -> Result<(), String> {
     use std::net::{Shutdown, TcpListener, TcpStream};
@@ -469,6 +563,7 @@ fn talk(
     if me == "bob" {
         conn.write_all(mine).map_err(io)?;
     }
+    prove(proof, &mut conn, mine, &theirs)?;
     let secret = shared(&theirs)?;
     let show = |label: &str, bytes: &[u8]| {
         println!("{me}: {label:<18} {}...", hex(&bytes[..8]));
@@ -578,5 +673,152 @@ fn x25519_secret(key_file: &str, theirs: &str) -> Result<(), String> {
     let secret = veil::x25519::shared_secret(&key, &theirs)
         .map_err(|e| e.to_string())?;
     println!("{}", hex(&secret));
+    Ok(())
+}
+
+/// The numbers of a key, from the text `openssl pkey -text -noout` prints:
+/// "Modulus:" and "Exponent:" for RSA; "priv:", "pub:" and "NIST CURVE:"
+/// for a curve. Each long number is hex bytes split by colons over lines.
+#[derive(Default)]
+struct KeyText {
+    numbers: std::collections::HashMap<String, Vec<u8>>,
+    exponent: Option<u64>,
+    curve: Option<String>,
+}
+
+fn read_key_text(file: &str) -> Result<KeyText, String> {
+    let text =
+        std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let mut key = KeyText::default();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("Exponent: ") {
+            let digits = rest.split_whitespace().next().unwrap_or("");
+            key.exponent = digits.parse().ok();
+        } else if let Some(rest) = line.strip_prefix("NIST CURVE: ") {
+            key.curve = Some(rest.trim().to_string());
+        } else if line.starts_with(' ')
+            && let Some(name) = &current
+        {
+            let bytes = line.trim().trim_end_matches(':').split(':');
+            let entry = key.numbers.entry(name.clone()).or_default();
+            for b in bytes {
+                let b = u8::from_str_radix(b, 16)
+                    .map_err(|_| format!("{file}: not a hex byte: {b:?}"))?;
+                entry.push(b);
+            }
+        } else if let Some(name) = line.strip_suffix(':') {
+            current = Some(name.to_string()); // "Modulus", "priv", "pub"
+        } else {
+            current = None;
+        }
+    }
+    Ok(key)
+}
+
+fn hash_arg(name: &str) -> Result<veil::hashalg::HashAlg, String> {
+    veil::hashalg::HashAlg::from_name(name)
+        .ok_or_else(|| format!("no hash called {name}: sha256 or sha384"))
+}
+
+/// `veil rsa verify`: check an RSA signature over standard input with the
+/// public key in a key text file.
+fn rsa_verify(
+    pad: &str,
+    hash: &str,
+    key_file: &str,
+    sig_file: &str,
+) -> Result<(), String> {
+    use veil::bignum::Big;
+    let hash = hash_arg(hash)?;
+    let text = read_key_text(key_file)?;
+    let n = text.numbers.get("Modulus");
+    let (Some(n), Some(e)) = (n, text.exponent) else {
+        return Err(format!("{key_file}: no RSA Modulus and Exponent"));
+    };
+    let key = veil::rsa::PublicKey {
+        n: Big::from_be_bytes(n),
+        e: Big::from_u64(e),
+    };
+    let sig =
+        std::fs::read(sig_file).map_err(|e| format!("{sig_file}: {e}"))?;
+    let message = stdin()?;
+    let checked = match pad {
+        "pkcs1" => key
+            .verify_pkcs1(hash, &message, &sig)
+            .map(|_| String::new()),
+        "pss" => key
+            .verify_pss(hash, &message, &sig)
+            .map(|salt| format!(", salt {salt} bytes")),
+        _ => return Err(format!("no padding called {pad}: pkcs1 or pss")),
+    };
+    let salt = checked.map_err(|e| format!("RSA: {e}: refused"))?;
+    let bits = key.n.bits();
+    println!("good signature: RSA-{bits} {pad} {}{salt}", hash.name());
+    Ok(())
+}
+
+/// A curve key from a key text file: the curve, the public point and,
+/// when the file has one, the private number.
+fn read_curve_key(
+    key_file: &str,
+) -> Result<
+    (
+        veil::curve::Curve,
+        veil::curve::Point,
+        Option<veil::bignum::Big>,
+    ),
+    String,
+> {
+    let text = read_key_text(key_file)?;
+    let name = text.curve.as_deref().unwrap_or("none");
+    let curve = veil::curve::Curve::by_name(name)
+        .ok_or_else(|| format!("{key_file}: curve {name}: P-256 or P-384"))?;
+    let public = text
+        .numbers
+        .get("pub")
+        .ok_or(format!("{key_file}: no pub"))?;
+    let q = curve
+        .decode(public)
+        .map_err(|e| format!("{key_file}: pub: {e}"))?;
+    let d = text
+        .numbers
+        .get("priv")
+        .map(|b| veil::bignum::Big::from_be_bytes(b));
+    Ok((curve, q, d))
+}
+
+/// `veil ecdsa sign`: sign standard input with the private key in a key
+/// text file (RFC 6979's nonce); write the signature in openssl's layout.
+fn ecdsa_sign(hash: &str, key_file: &str) -> Result<(), String> {
+    let hash = hash_arg(hash)?;
+    let (curve, q, d) = read_curve_key(key_file)?;
+    let d = d.ok_or(format!("{key_file}: no private key (priv)"))?;
+    if curve.mul(&d, &curve.g) != q {
+        return Err(format!("{key_file}: priv and pub do not match"));
+    }
+    let sig = veil::ecdsa::sign(&curve, hash, &d, &stdin()?);
+    io::stdout()
+        .write_all(&sig.to_der())
+        .map_err(|e| e.to_string())
+}
+
+/// `veil ecdsa verify`: check a signature in openssl's layout over
+/// standard input with the public key in a key text file.
+fn ecdsa_verify(
+    hash: &str,
+    key_file: &str,
+    sig_file: &str,
+) -> Result<(), String> {
+    let hash = hash_arg(hash)?;
+    let (curve, q, _) = read_curve_key(key_file)?;
+    let bytes =
+        std::fs::read(sig_file).map_err(|e| format!("{sig_file}: {e}"))?;
+    let sig = veil::ecdsa::Signature::from_der(&bytes)
+        .map_err(|e| format!("{sig_file}: {e}"))?;
+    let message = stdin()?;
+    veil::ecdsa::verify_message(&curve, hash, &q, &message, &sig)
+        .map_err(|e| format!("ECDSA: {e}: refused"))?;
+    println!("good signature: ECDSA {} {}", curve.name, hash.name());
     Ok(())
 }

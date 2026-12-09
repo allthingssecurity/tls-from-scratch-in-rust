@@ -1,0 +1,11 @@
+# Signatures per second, --release (section 8.15). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Apple M4 Pro
+## cargo run --release --example sig_speed bob-rsa.txt speed.sig msg.txt
+veil RSA-2048 verify: 1000 per run, 7 runs: median 7906/s (min 7563, max 7953), 0.13 ms each
+veil ECDSA P-256 sign: 100 per run, 7 runs: median 473/s (min 463, max 477), 2.12 ms each
+veil ECDSA P-256 verify: 100 per run, 7 runs: median 238/s (min 231, max 245), 4.20 ms each
+## openssl speed -seconds 1 rsa2048 ecdsap256, 3 runs:
+openssl RSA-2048 verify: median 115688/s (min 113882, max 115742)
+openssl ECDSA P-256 sign: median 90081/s (min 88679, max 90113)
+openssl ECDSA P-256 verify: median 30353/s (min 30216, max 30373)
+openssl RSA-2048 sign: median 2945/s (min 2939, max 2948)

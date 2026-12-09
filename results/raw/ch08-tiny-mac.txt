@@ -1,0 +1,44 @@
+# Signatures by hand. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## cargo run --example rsa_tiny
+The 15-hour clock: 15 = 3 * 5, and (3 - 1) * (5 - 1) = 8
+  m | m^1 .. m^9
+  2 |  2  4  8  1  2  4  8  1  2
+  3 |  3  9 12  6  3  9 12  6  3
+  7 |  7  4 13  1  7  4 13  1  7
+ 11 | 11  1 11  1 11  1 11  1 11
+  each row is back at m after 1 + 8 steps
+
+Bob's key: p = 61, q = 53, n = 3233, (p-1)(q-1) = 3120
+  e = 17; 1 + 3120 * 15 = 46801 = 17 * 2753, so d = 2753
+Bob signs 123:      123^2753 mod 3233 = 2746
+anyone checks it:   2746^17 mod 3233 = 123
+a changed message, 124: 2746^17 gives 123, not 124: refused
+
+Mallory tries primes on 3233: 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53
+  3233 = 53 * 61, after 16 tries: now she can work out d
+
+Bob signed 2 (1027) and 3 (1857). Mallory multiplies them:
+  1027 * 1857 mod 3233 = 2902
+  2902^17 mod 3233 = 6: a good signature of 6, which Bob never signed
+
+## cargo run --example ecdsa_tiny
+y^2 = x^3 + 2x + 2 on the 17-hour clock, G = (5, 1), n = 19
+Bob's private d = 7; his public Q = 7G = (0, 6)
+
+Bob signs the fingerprint e = 5 with the nonce k = 10:
+  kG = 10G = (7, 11), so r = 7
+  1/k = 2 on the 19-clock (10 * 2 = 20)
+  s = (e + r*d) / k = (5 + 7*7) * 2 = 108 = 13
+  the signature is (r, s) = (7, 13)
+
+Alice checks it with Q alone:
+  w = 1/s = 3 (13 * 3 = 39), u = e*w = 15, v = r*w = 2
+  uG + vQ = (3, 16) + (9, 1) = (7, 11)
+  x = 7 = r: good
+  the same (r, s) on e = 6: refused, signature does not match the message
+
+Bob signs e = 11 with the same k = 10: (r, s) = (7, 6)
+Mallory sees r = 7 twice, so the nonce was the same:
+  k = (e1 - e2) / (s1 - s2) = (5 - 11) / (13 - 6) = -6 / 7 = 13 / 7 = 13 * 11 = 143 = 10
+  d = (s1*k - e1) / r = (13*10 - 5) / 7 = 125 / 7 = 11 / 7 = 11 * 11 = 121 = 7
+  Bob's private number is 7: found

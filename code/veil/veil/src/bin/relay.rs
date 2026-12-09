@@ -14,6 +14,11 @@
 //! and `veil x25519 listen` (chapter 7): it runs X25519 with each side
 //! separately, with its own private key, then opens every message, prints
 //! it, replaces OLD with NEW in Alice's, and seals it again for the other.
+//!
+//!   relay LISTEN_PORT TARGET_PORT --mallory KEYFILE OLD NEW --signed
+//!
+//! With --signed Bob's public key comes with his 64-byte signature
+//! (chapter 8), and Mallory passes it on after her own public key.
 
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -28,7 +33,13 @@ fn main() {
             (port(l), port(t), Some(parse_flip(spec)))
         }
         [l, t, opt, key, old, new] if opt == "--mallory" => {
-            let mallory = Mallory::new(key, old, new);
+            let mallory = Mallory::new(key, old, new, false);
+            in_the_middle(port(l), port(t), &mallory)
+        }
+        [l, t, opt, key, old, new, signed]
+            if opt == "--mallory" && signed == "--signed" =>
+        {
+            let mallory = Mallory::new(key, old, new, true);
             in_the_middle(port(l), port(t), &mallory)
         }
         _ => usage(),
@@ -67,7 +78,7 @@ fn main() {
 fn usage() -> ! {
     eprintln!(
         "usage: relay LISTEN_PORT TARGET_PORT [--xor POS:HEX \\
-         | --mallory KEYFILE OLD NEW]"
+         | --mallory KEYFILE OLD NEW [--signed]]"
     );
     process::exit(2);
 }
@@ -145,17 +156,23 @@ struct Mallory {
     private: [u8; 32],
     old: String,
     new: String,
+    signed: bool,
 }
 
 impl Mallory {
-    fn new(key_file: &str, old: &str, new: &str) -> Mallory {
+    fn new(key_file: &str, old: &str, new: &str, signed: bool) -> Mallory {
         let key = fs::read(key_file).ok().and_then(|k| k.try_into().ok());
         let Some(private) = key else {
             eprintln!("relay: {key_file}: need a 32-byte X25519 key");
             process::exit(1);
         };
         let (old, new) = (old.to_string(), new.to_string());
-        Mallory { private, old, new }
+        Mallory {
+            private,
+            old,
+            new,
+            signed,
+        }
     }
 
     /// The AES key for one side, made the way `veil x25519` makes it: the
@@ -216,6 +233,17 @@ fn intercept(
     let mut bob_public = [0u8; 32];
     bob.read_exact(&mut bob_public)?;
     alice.write_all(&public(m))?;
+    if m.signed {
+        // Chapter 8: Bob's signature follows his key. Mallory cannot sign
+        // for Bob, so the best she can do is pass his signature on.
+        let mut sig = [0u8; 64];
+        bob.read_exact(&mut sig)?;
+        alice.write_all(&sig)?;
+        println!(
+            "Mallory: Bob's signature     {}... (passed on)",
+            hex(&sig[..8])
+        );
+    }
     let (key1, key2) = (m.key_with(&alice_public), m.key_with(&bob_public));
     println!(
         "Mallory: Alice's public key  {}...",
@@ -229,6 +257,10 @@ fn intercept(
     // one side's key, change, seal again with the other side's.
     let mut sealed = Vec::new();
     alice.read_to_end(&mut sealed)?;
+    if sealed.is_empty() {
+        println!("Mallory: Alice hung up without a word");
+        return Ok(());
+    }
     let text = open(&key1, 1, &sealed)?;
     println!("Mallory: Alice says          {text:?}");
     let changed = text.replace(&m.old, &m.new);

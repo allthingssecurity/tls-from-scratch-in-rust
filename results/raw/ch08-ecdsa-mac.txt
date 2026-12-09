@@ -1,0 +1,31 @@
+# ECDSA between veil and openssl. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## openssl pkey -in bob-p256.key -noout -text > bob-p256.txt
+## openssl dgst -sha256 -sign bob-p256.key -out openssl.p256 msg.txt
+## veil ecdsa verify sha256 bob-p256.txt openssl.p256 < msg.txt
+good signature: ECDSA P-256 sha256
+## veil ecdsa sign sha256 bob-p256.txt < msg.txt > veil.p256
+00000000: 3045 0221 00a1 5364 0c4b baeb 0311 1332  0E.!..Sd.K.....2
+00000010: 41e7 5ec8 3863 5338 b3a6 823e ca27 e581  A.^.8cS8...>.'..
+...
+## openssl dgst -sha256 -verify bob-p256.pub -signature veil.p256 msg.txt
+Verified OK
+## veil ecdsa sign twice: the same bytes
+## veil ecdsa verify sha256 bob-p256.txt veil.p256 < msg900.txt
+veil: error: ECDSA: signature does not match the message: refused
+## openssl dgst -sha256 -verify bob-p256.pub -signature veil.p256 msg900.txt
+Verification failure
+## openssl pkey -in bob-p384.key -noout -text > bob-p384.txt
+## openssl dgst -sha384 -sign bob-p384.key -out openssl.p384 msg.txt
+## veil ecdsa verify sha384 bob-p384.txt openssl.p384 < msg.txt
+good signature: ECDSA P-384 sha384
+## veil ecdsa sign sha384 bob-p384.txt < msg.txt > veil.p384
+00000000: 3064 0230 1377 894e 5641 9e06 bc10 0e2c  0d.0.w.NVA.....,
+00000010: 8bcc 21af efd1 6659 7dcd 811f 2783 3ace  ..!...fY}...'.:.
+...
+## openssl dgst -sha384 -verify bob-p384.pub -signature veil.p384 msg.txt
+Verified OK
+## veil ecdsa sign twice: the same bytes
+## veil ecdsa verify sha384 bob-p384.txt veil.p384 < msg900.txt
+veil: error: ECDSA: signature does not match the message: refused
+## openssl dgst -sha384 -verify bob-p384.pub -signature veil.p384 msg900.txt
+Verification failure
