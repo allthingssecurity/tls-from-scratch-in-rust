@@ -1,0 +1,36 @@
+# Avalanche (cargo run --release --example aes_avalanche). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+one flip: the last bit of FIPS 197 Appendix B's block
+  plaintext   3243f6a8885a308d313198a2e0370734
+  flipped     3243f6a8885a308d313198a2e0370735   (1 bit differs)
+  ciphertext  3925841d02dc09fbdc118597196a0b32
+  ciphertext  30a25d6a5c95dde2390758b150ff7038   (64 bits differ)
+
+1000 keys and blocks, every bit flipped in turn
+  plaintext bit   128000 flips: mean 64.01 bits changed, min 39, max 88, 95.8% within 53..75
+  key bit         128000 flips: mean 64.01 bits changed, min 40, max 88, 95.8% within 53..75
+
+how many of the 128 bits changed (plaintext flips), by count:
+   40-44      35 
+   45-49     609 #
+   50-54    5468 #####
+   55-59   21204 #####################
+   60-64   41060 #########################################
+   65-69   38303 ######################################
+   70-74   17275 #################
+   75-79    3664 ####
+   80-84     365 
+   85-89      15 
+  other        2
+
+one plaintext bit flipped: bits changed after each round
+(rounds here all include MixColumns, 1000 trials)
+  after round  1: mean  16.22, min   5, max  24
+  after round  2: mean  64.71, min  36, max  86
+  after round  3: mean  64.03, min  45, max  83
+  after round  4: mean  64.00, min  45, max  81
+  after round  5: mean  63.88, min  44, max  82
+  after round  6: mean  64.19, min  47, max  80
+  after round  7: mean  64.00, min  46, max  82
+  after round  8: mean  64.12, min  42, max  81
+  after round  9: mean  64.13, min  45, max  86
+  after round 10: mean  63.82, min  45, max  82

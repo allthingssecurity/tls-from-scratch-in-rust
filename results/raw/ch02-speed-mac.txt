@@ -1,0 +1,7 @@
+# AES-128 speed, one block after another, --release. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Apple M4 Pro
+veil aes-128, 16 MiB per run, 7 runs: median 90.0 MB/s (min 87.9, max 91.6) [80]
+openssl speed -evp aes-128-ecb, 16384-byte buffers:
+  with the CPU's AES instructions:    median 22822.6 MB/s (min 22682.7, max 22923.6), 5 runs
+  without them (OPENSSL_armcap=0): median 572.1 MB/s (min 569.6, max 575.8), 5 runs
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes
