@@ -10,7 +10,10 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | decrypt KEYFILE | aes encrypt|decrypt|trace KEYFILE \
                      | aes sbox | ctr KEYFILE NONCE [FIRST] | sha256 \
                      | sha384 | hmac sha256|sha384 KEYFILE | tag KEYFILE \
-                     | check KEYFILE | --version";
+                     | check KEYFILE \
+                     | gcm seal|open KEYFILE NONCE [AAD] \
+                     | gcm send KEYFILE N HEADER \
+                     | gcm receive KEYFILE COUNTERFILE | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -35,6 +38,14 @@ fn main() {
         ["hmac", hash, key] => hmac(hash, key),
         ["tag", key] => tag(key),
         ["check", key] => check(key),
+        ["gcm", how @ ("seal" | "open"), key, nonce] => {
+            gcm(how, key, nonce, "")
+        }
+        ["gcm", how @ ("seal" | "open"), key, nonce, aad] => {
+            gcm(how, key, nonce, aad)
+        }
+        ["gcm", "send", key, n, header] => gcm_send(key, n, header),
+        ["gcm", "receive", key, counter] => gcm_receive(key, counter),
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -226,4 +237,85 @@ fn check(key_file: &str) -> Result<(), String> {
         return Err("tag does not match: the message was changed".into());
     }
     io::stdout().write_all(m).map_err(|e| e.to_string())
+}
+
+/// Any number of bytes written as hex digits on the command line.
+fn hex_bytes(name: &str, s: &str) -> Result<Vec<u8>, String> {
+    let bad = || format!("{name} must be hex digits, not {s:?}");
+    if s.len() % 2 == 1 || !s.is_ascii() {
+        return Err(bad());
+    }
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|_| bad()))
+        .collect()
+}
+
+/// `veil gcm seal`: standard input to ciphertext and tag. `veil gcm open`:
+/// the reverse, and nothing at all on standard output if the tag is wrong.
+fn gcm(
+    how: &str,
+    key_file: &str,
+    nonce: &str,
+    aad: &str,
+) -> Result<(), String> {
+    let key = read_aes_key(key_file)?;
+    let nonce = hex_arg::<12>("NONCE", nonce)?;
+    let aad = hex_bytes("AAD", aad)?;
+    let input = stdin()?;
+    let output = match how {
+        "seal" => veil::gcm::seal(&key, &nonce, &aad, &input),
+        _ => veil::gcm::open(&key, &nonce, &aad, &input),
+    };
+    let output = output.map_err(|e| e.to_string())?;
+    io::stdout().write_all(&output).map_err(|e| e.to_string())
+}
+
+/// Message number `n` as a 12-byte nonce, as in chapter 3: 00 .. 00 01.
+fn nonce_for(n: u64) -> [u8; 12] {
+    let mut nonce = [0u8; 12];
+    nonce[4..].copy_from_slice(&n.to_be_bytes());
+    nonce
+}
+
+/// `veil gcm send`: seal standard input as message number N, in a small
+/// envelope: the 12-byte nonce, the header's length (1 byte) and the
+/// header, all readable, then the ciphertext and the tag. The header is
+/// the associated data: sealed, not hidden.
+fn gcm_send(key_file: &str, n: &str, header: &str) -> Result<(), String> {
+    let key = read_aes_key(key_file)?;
+    let n: u64 = n.parse().map_err(|_| format!("not a number: {n}"))?;
+    let len = u8::try_from(header.len()).map_err(|_| "header too long")?;
+    let nonce = nonce_for(n);
+    let sealed = veil::gcm::seal(&key, &nonce, header.as_bytes(), &stdin()?)
+        .map_err(|e| e.to_string())?;
+    let envelope = [&nonce[..], &[len], header.as_bytes(), &sealed].concat();
+    io::stdout().write_all(&envelope).map_err(|e| e.to_string())
+}
+
+/// `veil gcm receive`: open an envelope from `gcm send`. The counter file
+/// holds the last message number accepted; a number that is not larger is
+/// a replay or arrived out of order, and is refused like a wrong tag.
+fn gcm_receive(key_file: &str, counter_file: &str) -> Result<(), String> {
+    let key = read_aes_key(key_file)?;
+    let env = stdin()?;
+    let short = || "envelope too short".to_string();
+    let nonce: [u8; 12] = env.get(..12).ok_or_else(short)?.try_into().unwrap();
+    let len = *env.get(12).ok_or_else(short)? as usize;
+    let header = env.get(13..13 + len).ok_or_else(short)?;
+    let sealed = &env[13 + len..];
+    let n = u64::from_be_bytes(nonce[4..].try_into().unwrap());
+    let text = String::from_utf8_lossy(header);
+    eprintln!("veil: message {n}, header {text:?}");
+    let last: u64 = std::fs::read_to_string(counter_file)
+        .map(|s| s.trim().parse().unwrap_or(0))
+        .unwrap_or(0);
+    if nonce[..4] != [0; 4] || n <= last {
+        return Err(format!("message {n}: not after {last}: refused"));
+    }
+    let plain = veil::gcm::open(&key, &nonce, header, sealed)
+        .map_err(|e| format!("message {n}: {e}"))?;
+    std::fs::write(counter_file, format!("{n}\n"))
+        .map_err(|e| format!("{counter_file}: {e}"))?;
+    io::stdout().write_all(&plain).map_err(|e| e.to_string())
 }

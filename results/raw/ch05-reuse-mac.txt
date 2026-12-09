@@ -1,0 +1,17 @@
+# One nonce, two messages (section 5.9). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## veil gcm seal key.bin 000000000000000000000001, twice; the tags cut off
+## $ cribdrag r1.ct r2.ct " the "
+m1 ^ m2: 52 bytes; sliding " the "
+  at 10: "rd fo"
+  at 12: "hw'yo"
+  at 16: "orth "
+  at 28: "wifi "
+  at 31: ",tqwr"
+at 0: "The password for the office wifi is purple-otter-47."
+## cargo run --example gcm_reuse
+tag 1         dfd247f70ed63fbc30f8fb1855c99dfb
+tag 2         f31440b75f5b647d622f7448ecc8bcc2
+c1 XOR c2 = p1 XOR p2, all 52 bytes: true
+tag1 XOR tag2 2cc60740518d5bc152d78f50b9012139
+GHASH1 XOR GHASH2 at the real H 2cc60740518d5bc152d78f50b9012139
+the mask cancelled: true

@@ -2,6 +2,7 @@
 
 pub mod aes;
 pub mod ctr;
+pub mod gcm;
 pub mod hmac;
 pub mod random;
 pub mod sha256;

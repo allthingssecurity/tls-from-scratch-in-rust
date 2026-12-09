@@ -1,0 +1,42 @@
+# AES-GCM against its test values and openssl (section 5.7). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## McGrew and Viega, The Galois/Counter Mode of Operation, App. B
+## Test Case 1: zero key, zero nonce, nothing to encrypt
+##   expected 58e2fccefa7e3061367f1d57a4e7455a..., tag 58e2fccefa7e3061367f1d57a4e7455a
+##   veil     58e2fccefa7e3061367f1d57a4e7455a..., tag 58e2fccefa7e3061367f1d57a4e7455a
+## Test Case 2: zero key, zero nonce, one zero block
+##   expected 0388dace60b6a392f328c2b971b2fe78..., tag ab6e47d42cec13bdf53a67b21257bddf
+##   veil     0388dace60b6a392f328c2b971b2fe78..., tag ab6e47d42cec13bdf53a67b21257bddf
+## Test Case 3: 64 bytes
+##   expected 42831ec2217774244b7221b784d0d49c..., tag 4d5c2af327cd64a62cf35abd2ba6fab4
+##   veil     42831ec2217774244b7221b784d0d49c..., tag 4d5c2af327cd64a62cf35abd2ba6fab4
+## Test Case 4: 60 bytes, 20 bytes of associated data
+##   expected 42831ec2217774244b7221b784d0d49c..., tag 5bc94fbc3221a5db94fae95ae7121a47
+##   veil     42831ec2217774244b7221b784d0d49c..., tag 5bc94fbc3221a5db94fae95ae7121a47
+## (each: veil gcm open gives the plaintext back)
+
+## $ veil gcm seal k3.bin cafebabefacedbaddecaf888 feedfacedeadbeeffeedfacedeadbeefabaddad2 < p4.bin | xxd
+00000000: 4283 1ec2 2177 7424 4b72 21b7 84d0 d49c  B...!wt$Kr!.....
+00000010: e3aa 212f 2c02 a4e0 35c1 7e23 29ac a12e  ..!/,...5.~#)...
+00000020: 21d5 14b2 5466 931c 7d8f 6a5a ac84 aa05  !...Tf..}.jZ....
+00000030: 1ba3 0b39 6a0a ac97 3d58 e091 5bc9 4fbc  ...9j...=X..[.O.
+00000040: 3221 a5db 94fa e95a e712 1a47            2!.....Z...G
+
+## NIST CAVP gcmtestvectors.zip (AES-128 files)
+gcmEncryptExtIV128.rsp: 375 cases (12-byte nonce, 16-byte tag): 375 sealed or opened as NIST says, 0 refused as NIST says, 0 differ
+gcmDecrypt128.rsp: 375 cases (12-byte nonce, 16-byte tag): 179 sealed or opened as NIST says, 196 refused as NIST says, 0 differ
+
+## openssl enc has no GCM:
+## $ openssl enc -aes-128-gcm -K feffe9928665731c6d6a8f9467308308 -iv cafebabefacedbaddecaf888 -in p4.bin
+enc: AEAD ciphers not supported
+## the ciphertext half: openssl's CTR from block number 2
+## $ openssl enc -aes-128-ctr -K feffe9928665731c6d6a8f9467308308 -iv cafebabefacedbaddecaf88800000002 -in p4.bin
+##   42831ec2217774244b7221b784d0d49c...6a0aac973d58e091
+##   equal to veil's ciphertext: yes
+## the seal half: openssl's GMAC, the GCM tag of associated data alone
+## $ openssl mac -cipher AES-128-GCM -macopt hexkey:feffe9928665731c6d6a8f9467308308 -macopt hexiv:cafebabefacedbaddecaf888 -in a4.bin GMAC
+##   346434fd51d5cd0c5887ec63e39b907a
+## $ veil gcm seal k3.bin cafebabefacedbaddecaf888 feedfacedeadbeeffeedfacedeadbeefabaddad2 < /dev/null | xxd -p
+##   346434fd51d5cd0c5887ec63e39b907a
+
+## cargo test gcm
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.00s
