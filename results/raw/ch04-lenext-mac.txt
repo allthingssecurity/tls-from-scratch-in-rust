@@ -1,0 +1,26 @@
+# Length extension against SHA-256(key || message) (section 4.9). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Alice: cat bob.key order.txt | veil sha256   (her seal)
+0a07be3343838bffcc2c556c3acc238d6473a6a3328ec72c4ba6f54ce3fecc74
+## Mallory: lenext 0a07be3343838bffcc2c556c3acc238d6473a6a3328ec72c4ba6f54ce3fecc74 11 'to=bob&amount=100' '&amount=900'
+Mallory knows: tag 0a07be3343838bff... over 11 + 17 = 28 bytes
+glue: SHA-256's padding for 28 bytes, 36 bytes:
+  80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  00 00 00 e0
+forged message (64 bytes, in forged.bin):
+  to=bob&amount=100 | glue | &amount=900
+forged tag: 09cc51240404053d9fbfb37270179424fcb6c654aae3d9f7ca18787a16ace867
+## forged.bin (xxd):
+00000000: 746f 3d62 6f62 2661 6d6f 756e 743d 3130  to=bob&amount=10
+00000010: 3080 0000 0000 0000 0000 0000 0000 0000  0...............
+00000020: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+00000030: 0000 0000 e026 616d 6f75 6e74 3d39 3030  .....&amount=900
+## Bob: cat bob.key forged.bin | veil sha256
+09cc51240404053d9fbfb37270179424fcb6c654aae3d9f7ca18787a16ace867
+## Bob's parser, last amount wins: amount=900
+## the same trick against an HMAC tag (section 4.10)
+## Alice: veil hmac sha256 bob.key < order.txt
+977301998b2722e793a29a2a1e56e3a672e5b16944a62d8d04792fb933e96b95
+forged tag: da8b819f1e56f2bcd8da9aaf9333d967b015a913bf86b9853c2f861ad7ff60b1
+## Bob: veil hmac sha256 bob.key < forged.bin
+5ad1ffff39e06e39a39d7733c3b93436410bdf0894fe70b2f3a3edb495d19373

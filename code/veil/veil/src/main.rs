@@ -2,10 +2,15 @@
 
 use std::io::{self, Read, Write};
 use std::process::exit;
+use veil::hmac::{hmac_sha256, hmac_sha384};
+use veil::sha256::sha256;
+use veil::sha384::sha384;
 
 const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | decrypt KEYFILE | aes encrypt|decrypt|trace KEYFILE \
-                     | aes sbox | ctr KEYFILE NONCE [FIRST] | --version";
+                     | aes sbox | ctr KEYFILE NONCE [FIRST] | sha256 \
+                     | sha384 | hmac sha256|sha384 KEYFILE | tag KEYFILE \
+                     | check KEYFILE | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -25,6 +30,11 @@ fn main() {
         }
         ["ctr", key, nonce] => ctr(key, nonce, "00000000"),
         ["ctr", key, nonce, first] => ctr(key, nonce, first),
+        ["sha256"] => stdin().map(|m| println!("{}", hex(&sha256(&m)))),
+        ["sha384"] => stdin().map(|m| println!("{}", hex(&sha384(&m)))),
+        ["hmac", hash, key] => hmac(hash, key),
+        ["tag", key] => tag(key),
+        ["check", key] => check(key),
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -161,4 +171,59 @@ fn ctr(key_file: &str, nonce: &str, first: &str) -> Result<(), String> {
     let output =
         veil::ctr::apply(&key, &iv, &input).map_err(|e| e.to_string())?;
     io::stdout().write_all(&output).map_err(|e| e.to_string())
+}
+
+/// All of standard input.
+fn stdin() -> Result<Vec<u8>, String> {
+    let mut input = Vec::new();
+    io::stdin()
+        .read_to_end(&mut input)
+        .map_err(|e| e.to_string())?;
+    Ok(input)
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Print the HMAC of standard input under the key file, in hex.
+fn hmac(hash: &str, key_file: &str) -> Result<(), String> {
+    let key =
+        std::fs::read(key_file).map_err(|e| format!("{key_file}: {e}"))?;
+    let m = stdin()?;
+    match hash {
+        "sha256" => println!("{}", hex(&hmac_sha256(&key, &m))),
+        "sha384" => println!("{}", hex(&hmac_sha384(&key, &m))),
+        _ => return Err(format!("no hash called {hash}")),
+    }
+    Ok(())
+}
+
+/// Copy standard input to standard output with its 32-byte
+/// HMAC-SHA-256 tag after it.
+fn tag(key_file: &str) -> Result<(), String> {
+    let key =
+        std::fs::read(key_file).map_err(|e| format!("{key_file}: {e}"))?;
+    let m = stdin()?;
+    let mut out = io::stdout();
+    out.write_all(&m).map_err(|e| e.to_string())?;
+    out.write_all(&hmac_sha256(&key, &m))
+        .map_err(|e| e.to_string())
+}
+
+/// The other end of `tag`: split off the last 32 bytes, compute the tag
+/// again, and pass the message on only if the two are equal.
+fn check(key_file: &str) -> Result<(), String> {
+    let key =
+        std::fs::read(key_file).map_err(|e| format!("{key_file}: {e}"))?;
+    let input = stdin()?;
+    if input.len() < 32 {
+        return Err(format!("{} bytes: too short to hold a tag", input.len()));
+    }
+    let (m, tag) = input.split_at(input.len() - 32);
+    // A plain comparison: it stops at the first byte that differs.
+    if hmac_sha256(&key, m) != tag {
+        return Err("tag does not match: the message was changed".into());
+    }
+    io::stdout().write_all(m).map_err(|e| e.to_string())
 }

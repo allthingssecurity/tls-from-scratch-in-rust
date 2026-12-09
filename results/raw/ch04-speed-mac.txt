@@ -1,0 +1,8 @@
+# SHA-256 speed, --release (section 4.7). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## Apple M4 Pro
+## cargo run --release --example sha256_speed
+veil sha256, 16 MiB per run, 7 runs: median 423.5 MB/s (min 415.3, max 424.0) [34]
+openssl speed -evp sha256, 16384-byte buffers:
+  with the CPU's SHA-256 instructions: median 2996.9 MB/s (min 2994.3, max 2999.2)
+  without them (OPENSSL_armcap=0): median 588.4 MB/s (min 586.8, max 589.6)
+## MB/s = 10^6 bytes per second; openssl prints 1000s of bytes

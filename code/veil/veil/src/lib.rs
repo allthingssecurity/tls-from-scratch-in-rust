@@ -2,7 +2,10 @@
 
 pub mod aes;
 pub mod ctr;
+pub mod hmac;
 pub mod random;
+pub mod sha256;
+pub mod sha384;
 pub mod xor;
 
 /// The library's version, printed by `veil --version`.
