@@ -1,0 +1,157 @@
+# The real sites' chains, checked at 20261209000000Z (section 9.9). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## trust store: 151 root certificates
+## chains in results/raw/ch09-chains, fetched on the date in their first line
+
+## veil verify-chain example.com example.com-ecdsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 4 certificates
+[0] CN=example.com
+    name example.com: matches DNS:example.com
+    valid 2026-11-24 to 2027-02-22: ok on 2026-12-09
+[1] CN=Cloudflare TLS Issuing ECC CA 3
+    signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+    CA:TRUE, keyCertSign; valid 2025-05-29 to 2035-05-27: ok
+[2] CN=SSL.com TLS Transit ECC CA R2
+    signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+    CA:TRUE, keyCertSign; valid 2022-10-21 to 2037-10-17: ok
+root CN=SSL.com TLS ECC Root CA 2022, in the trust store
+    signed [2]: ecdsa-with-SHA384, key EC P-384: good signature
+    CA:TRUE, keyCertSign; valid 2022-08-25 to 2046-08-19: ok
+not needed: [3]
+verdict: OK, example.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted example.com-ecdsa.pem -purpose sslserver -verify_hostname example.com leaf.pem
+OK
+
+## veil verify-chain example.com example.com-rsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 4 certificates
+[0] CN=example.com
+    name example.com: matches DNS:example.com
+    valid 2026-11-24 to 2027-02-22: ok on 2026-12-09
+[1] CN=Cloudflare TLS Issuing RSA CA 3
+    signed [0]: sha256WithRSAEncryption, key RSA-2048: good signature
+    CA:TRUE, keyCertSign; valid 2025-05-29 to 2035-05-27: ok
+[2] CN=SSL.com TLS Transit RSA CA R2
+    signed [1]: sha256WithRSAEncryption, key RSA-4096: good signature
+    CA:TRUE, keyCertSign; valid 2022-10-21 to 2037-10-17: ok
+root CN=SSL.com TLS RSA Root CA 2022, in the trust store
+    signed [2]: sha256WithRSAEncryption, key RSA-4096: good signature
+    CA:TRUE, keyCertSign; valid 2022-08-25 to 2046-08-19: ok
+not needed: [3]
+verdict: OK, example.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted example.com-rsa.pem -purpose sslserver -verify_hostname example.com leaf.pem
+OK
+
+## veil verify-chain cloudflare.com cloudflare.com-ecdsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=cloudflare.com
+    name cloudflare.com: matches DNS:cloudflare.com
+    valid 2026-11-03 to 2027-02-01: ok on 2026-12-09
+[1] CN=WE1
+    signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+    CA:TRUE, keyCertSign; valid 2023-12-13 to 2029-02-20: ok
+root CN=GTS Root R4, in the trust store
+    signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+    CA:TRUE, keyCertSign; valid 2016-06-22 to 2036-06-22: ok
+not needed: [2]
+verdict: OK, cloudflare.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted cloudflare.com-ecdsa.pem -purpose sslserver -verify_hostname cloudflare.com leaf.pem
+OK
+
+## veil verify-chain cloudflare.com cloudflare.com-rsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=cloudflare.com
+    name cloudflare.com: matches DNS:cloudflare.com
+    valid 2026-11-03 to 2027-02-01: ok on 2026-12-09
+[1] CN=WR1
+    signed [0]: sha256WithRSAEncryption, key RSA-2048: good signature
+    CA:TRUE, keyCertSign; valid 2023-12-13 to 2029-02-20: ok
+root CN=GTS Root R1, in the trust store
+    signed [1]: sha256WithRSAEncryption, key RSA-4096: good signature
+    CA:TRUE, keyCertSign; valid 2016-06-22 to 2036-06-22: ok
+not needed: [2]
+verdict: OK, cloudflare.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted cloudflare.com-rsa.pem -purpose sslserver -verify_hostname cloudflare.com leaf.pem
+OK
+
+## veil verify-chain www.google.com www.google.com-ecdsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=www.google.com
+    name www.google.com: matches DNS:www.google.com
+    valid 2026-11-03 to 2027-01-26: ok on 2026-12-09
+[1] CN=WE2
+    signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+    CA:TRUE, keyCertSign; valid 2023-12-13 to 2029-02-20: ok
+root CN=GTS Root R4, in the trust store
+    signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+    CA:TRUE, keyCertSign; valid 2016-06-22 to 2036-06-22: ok
+not needed: [2]
+verdict: OK, www.google.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted www.google.com-ecdsa.pem -purpose sslserver -verify_hostname www.google.com leaf.pem
+OK
+
+## veil verify-chain www.google.com www.google.com-rsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=www.google.com
+    name www.google.com: matches DNS:www.google.com
+    valid 2026-11-03 to 2027-01-26: ok on 2026-12-09
+[1] CN=WR2
+    signed [0]: sha256WithRSAEncryption, key RSA-2048: good signature
+    CA:TRUE, keyCertSign; valid 2023-12-13 to 2029-02-20: ok
+root CN=GTS Root R1, in the trust store
+    signed [1]: sha256WithRSAEncryption, key RSA-4096: good signature
+    CA:TRUE, keyCertSign; valid 2016-06-22 to 2036-06-22: ok
+not needed: [2]
+verdict: OK, www.google.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted www.google.com-rsa.pem -purpose sslserver -verify_hostname www.google.com leaf.pem
+OK
+
+## veil verify-chain github.com github.com-ecdsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=github.com
+    name github.com: matches DNS:github.com
+    valid 2026-10-30 to 2027-01-27: ok on 2026-12-09
+[1] CN=Sectigo Public Server Authentication CA DV E36
+    signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+    CA:TRUE, keyCertSign; valid 2021-03-22 to 2036-03-21: ok
+root CN=Sectigo Public Server Authentication Root E46, in the trust store
+    signed [1]: ecdsa-with-SHA384, key EC P-384: good signature
+    CA:TRUE, keyCertSign; valid 2021-03-22 to 2046-03-21: ok
+not needed: [2]
+verdict: OK, github.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted github.com-ecdsa.pem -purpose sslserver -verify_hostname github.com leaf.pem
+OK
+
+## veil verify-chain github.com github.com-rsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=github.com
+    name github.com: matches DNS:github.com
+    valid 2026-11-30 to 2027-02-27: ok on 2026-12-09
+[1] CN=Sectigo Public Server Authentication CA DV R36
+    signed [0]: sha256WithRSAEncryption, key RSA-3072: good signature
+    CA:TRUE, keyCertSign; valid 2021-03-22 to 2036-03-21: ok
+root CN=Sectigo Public Server Authentication Root R46, in the trust store
+    signed [1]: sha384WithRSAEncryption, key RSA-4096: good signature
+    CA:TRUE, keyCertSign; valid 2021-03-22 to 2046-03-21: ok
+not needed: [2]
+verdict: OK, github.com is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem -untrusted github.com-rsa.pem -purpose sslserver -verify_hostname github.com leaf.pem
+OK
+
+## openssl req -x509 -newkey rsa:2048 -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -subj /CN=pss.test -addext subjectAltName=DNS:pss.test ... -out pss.pem
+## veil verify-chain pss.test pss.pem pss.pem (now)
+trust store: 1 root
+chain sent: 1 certificate
+[0] CN=pss.test
+    name pss.test: matches DNS:pss.test
+    valid 2026-12-09 to 2027-01-08: ok on 2026-12-09
+root CN=pss.test, in the trust store
+    signed [0]: rsassaPss (sha256), key RSA-2048: good signature
+    CA:TRUE; valid 2026-12-09 to 2027-01-08: ok
+verdict: OK, pss.test is vouched for by a trusted root

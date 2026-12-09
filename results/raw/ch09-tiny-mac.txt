@@ -1,0 +1,21 @@
+# DER by hand (section 9.4). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## 020105: veil der tiny.der
+    0 02    1 INTEGER 05
+## openssl asn1parse -inform DER -in tiny.der
+    0:d=0  hl=2 l=   1 prim: INTEGER           :05
+## 30060201050101ff: veil der tiny.der
+    0 30    6 SEQUENCE
+    2 02    1   INTEGER 05
+    5 01    1   BOOLEAN ff
+## openssl asn1parse -inform DER -in tiny.der
+    0:d=0  hl=2 l=   6 cons: SEQUENCE          
+    2:d=1  hl=2 l=   1 prim: INTEGER           :05
+    5:d=1  hl=2 l=   1 prim: BOOLEAN           :255
+## 0603550403: veil der tiny.der
+    0 06    3 OID 2.5.4.3
+## openssl asn1parse -inform DER -in tiny.der
+    0:d=0  hl=2 l=   3 prim: OBJECT            :commonName
+## 06072a8648ce3d0201: veil der tiny.der
+    0 06    7 OID 1.2.840.10045.2.1
+## openssl asn1parse -inform DER -in tiny.der
+    0:d=0  hl=2 l=   7 prim: OBJECT            :id-ecPublicKey

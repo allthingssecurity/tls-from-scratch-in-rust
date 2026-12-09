@@ -1,0 +1,19 @@
+# Keys in PEM, both labels (section 9.11). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## veil ca key ourroot.key <the book's fixed root key>
+ourroot.key: P-256 private key (fixed test key)
+## veil ca key localhost.key <the book's fixed localhost key>
+localhost.key: P-256 private key (fixed test key)
+## openssl pkey -in localhost.key -out localhost.p8
+## veil key show localhost.key
+-----BEGIN EC PRIVATE KEY-----
+P-256 public point: 0438bf792676eba88c9a196ceecabe8190f7e618f41f1128911dc38568d35f583d6a7d66cd844aac7f7076d545233e4568d47562df0f6e5f3233555d863e989b87
+## veil key show localhost.p8
+-----BEGIN PRIVATE KEY-----
+P-256 public point: 0438bf792676eba88c9a196ceecabe8190f7e618f41f1128911dc38568d35f583d6a7d66cd844aac7f7076d545233e4568d47562df0f6e5f3233555d863e989b87
+## openssl pkey -in localhost.p8 -noout -text (the pub: lines)
+pub:
+    04:38:bf:79:26:76:eb:a8:8c:9a:19:6c:ee:ca:be:
+    81:90:f7:e6:18:f4:1f:11:28:91:1d:c3:85:68:d3:
+    5f:58:3d:6a:7d:66:cd:84:4a:ac:7f:70:76:d5:45:
+    23:3e:45:68:d4:75:62:df:0f:6e:5f:32:33:55:5d:
+    86:3e:98:9b:87

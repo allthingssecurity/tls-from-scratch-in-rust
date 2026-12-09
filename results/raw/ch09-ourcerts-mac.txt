@@ -1,0 +1,148 @@
+# Our certificates, read by openssl and veil (section 9.13). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## openssl x509 -in ourroot.pem -noout -text
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            15:58:ec:72:ae:1d:fc:ef:7c:76:10:d4:6f:3d:94:ca
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: CN=veil Book Root CA
+        Validity
+            Not Before: Dec  9 00:00:00 2026 GMT
+            Not After : Dec  6 00:00:00 2036 GMT
+        Subject: CN=veil Book Root CA
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:22:9b:4b:0c:56:5f:dc:4c:84:78:62:c3:9e:55:
+                    98:07:d7:88:44:d5:15:b2:01:8a:de:4d:2c:19:95:
+                    e9:6d:ec:5f:01:46:50:d5:60:dc:98:49:09:9f:3c:
+                    5b:2b:9c:11:24:84:ee:18:25:d0:d5:d6:91:93:55:
+                    2f:f6:1b:55:f4
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:TRUE
+            X509v3 Key Usage: critical
+                Certificate Sign, CRL Sign
+            X509v3 Subject Key Identifier: 
+                42:74:6A:B6:71:C1:D2:B6:0C:B5:9F:92:AF:07:CD:3D:72:6C:76:5F
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:44:02:20:56:01:61:4c:7e:a7:4f:86:07:2a:96:5e:18:36:
+        0b:15:54:1b:e7:ad:fb:83:3a:57:97:a5:77:5f:d6:23:e2:49:
+        02:20:53:05:cf:33:23:a7:fd:21:5a:b9:d6:ea:25:94:be:f2:
+        8c:6e:8c:16:0f:57:7a:65:8d:1d:5c:04:95:ac:7e:02
+## openssl x509 -in localhost.pem -noout -text
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            78:e6:f4:9d:32:e6:9f:14:43:11:41:77:5d:88:bd:ff
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: CN=veil Book Root CA
+        Validity
+            Not Before: Dec  9 00:00:00 2026 GMT
+            Not After : Mar  9 00:00:00 2027 GMT
+        Subject: CN=localhost
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:38:bf:79:26:76:eb:a8:8c:9a:19:6c:ee:ca:be:
+                    81:90:f7:e6:18:f4:1f:11:28:91:1d:c3:85:68:d3:
+                    5f:58:3d:6a:7d:66:cd:84:4a:ac:7f:70:76:d5:45:
+                    23:3e:45:68:d4:75:62:df:0f:6e:5f:32:33:55:5d:
+                    86:3e:98:9b:87
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Key Usage: critical
+                Digital Signature
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication
+            X509v3 Subject Alternative Name: 
+                DNS:localhost, IP Address:127.0.0.1
+            X509v3 Subject Key Identifier: 
+                2E:C3:B7:66:01:1A:49:18:84:E9:38:3D:07:B8:F5:66:07:B2:EA:60
+            X509v3 Authority Key Identifier: 
+                42:74:6A:B6:71:C1:D2:B6:0C:B5:9F:92:AF:07:CD:3D:72:6C:76:5F
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:46:02:21:00:a4:65:c1:50:ba:8a:a5:e5:16:db:90:93:a1:
+        92:51:2e:9d:55:29:69:c5:48:14:12:9d:b9:ce:67:9c:fa:36:
+        24:02:21:00:f2:25:89:b9:20:fe:dc:69:c0:40:b4:d0:97:2a:
+        4b:ec:f7:84:4c:96:5d:83:f9:06:d5:da:ab:1d:77:8d:82:c3
+## veil cert show localhost.pem
+certificate 0 of 1: 454 bytes
+version      3
+serial       78e6f49d32e6...5d88bdff (16 bytes)
+signature    ecdsa-with-SHA256
+issuer       CN=veil Book Root CA
+not before   2026-12-09 00:00:00 UTC
+not after    2027-03-09 00:00:00 UTC
+subject      CN=localhost
+public key   EC P-256, 0438bf792676...3e989b87 (65 bytes)
+extensions   6
+  basicConstraints (critical): CA:FALSE
+  keyUsage (critical): digitalSignature
+  extKeyUsage: serverAuth
+  subjectAltName: DNS:localhost, IP:127.0.0.1
+  subjectKeyIdentifier: 2ec3b766011a...07b2ea60 (20 bytes)
+  authorityKeyIdentifier: 42746ab671c1...726c765f (20 bytes)
+signature    3046022100a4...778d82c3 (72 bytes)
+## veil der localhost.pem
+    0 30  450 SEQUENCE
+    4 30  359   SEQUENCE
+    8 a0    3     [0]
+   10 02    1       INTEGER 02
+   13 02   16     INTEGER 78e6f49d32e69f14431141775d88bdff
+   31 30   10     SEQUENCE
+   33 06    8       OID 1.2.840.10045.4.3.2
+   43 30   28     SEQUENCE
+   45 31   26       SET
+   47 30   24         SEQUENCE
+   49 06    3           OID 2.5.4.3
+   54 0c   17           UTF8String "veil Book Root CA"
+   73 30   30     SEQUENCE
+   75 17   13       UTCTime "261209000000Z"
+   90 17   13       UTCTime "270309000000Z"
+  105 30   20     SEQUENCE
+  107 31   18       SET
+  109 30   16         SEQUENCE
+  111 06    3           OID 2.5.4.3
+  116 0c    9           UTF8String "localhost"
+  127 30   89     SEQUENCE
+  129 30   19       SEQUENCE
+  131 06    7         OID 1.2.840.10045.2.1
+  140 06    8         OID 1.2.840.10045.3.1.7
+  150 03   66       BIT STRING (66 bytes)
+  218 a3  146     [3]
+  221 30  143       SEQUENCE
+  224 30   12         SEQUENCE
+  226 06    3           OID 2.5.29.19
+  231 01    1           BOOLEAN ff
+  234 04    2           OCTET STRING 3000
+  238 30   14         SEQUENCE
+  240 06    3           OID 2.5.29.15
+  245 01    1           BOOLEAN ff
+  248 04    4           OCTET STRING 03020780
+  254 30   19         SEQUENCE
+  256 06    3           OID 2.5.29.37
+  261 04   12           OCTET STRING (12 bytes)
+  275 30   26         SEQUENCE
+  277 06    3           OID 2.5.29.17
+  282 04   19           OCTET STRING (19 bytes)
+  303 30   29         SEQUENCE
+  305 06    3           OID 2.5.29.14
+  310 04   22           OCTET STRING (22 bytes)
+  334 30   31         SEQUENCE
+  336 06    3           OID 2.5.29.35
+  341 04   24           OCTET STRING (24 bytes)
+  367 30   10   SEQUENCE
+  369 06    8     OID 1.2.840.10045.4.3.2
+  379 03   73   BIT STRING (73 bytes)

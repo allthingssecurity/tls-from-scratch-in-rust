@@ -1,0 +1,147 @@
+# github.com's certificate, read (sections 9.7 and 9.8). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## veil der github.com-ecdsa.pem 24
+    0 30 1012 SEQUENCE
+    4 30  923   SEQUENCE
+    8 a0    3     [0]
+   10 02    1       INTEGER 02
+   13 02   16     INTEGER 3e1d6026b4b0aea279dca2efbbced82b
+   31 30   10     SEQUENCE
+   33 06    8       OID 1.2.840.10045.4.3.2
+   43 30   96     SEQUENCE
+   45 31   11       SET
+   47 30    9         SEQUENCE
+   49 06    3           OID 2.5.4.6
+   54 13    2           PrintableString "GB"
+   58 31   24       SET
+   60 30   22         SEQUENCE
+   62 06    3           OID 2.5.4.10
+   67 13   15           PrintableString "Sectigo Limited"
+   84 31   55       SET
+   86 30   53         SEQUENCE
+   88 06    3           OID 2.5.4.3
+   93 13   46           PrintableString "Sectigo Public Server Authentication CA DV E36"
+  141 30   30     SEQUENCE
+  143 17   13       UTCTime "261030000000Z"
+  158 17   13       UTCTime "270127235959Z"
+  173 30   21     SEQUENCE
+... (43 more items)
+## openssl asn1parse -in github.com-ecdsa.pem (first 24 lines)
+    0:d=0  hl=4 l=1012 cons: SEQUENCE          
+    4:d=1  hl=4 l= 923 cons: SEQUENCE          
+    8:d=2  hl=2 l=   3 cons: cont [ 0 ]        
+   10:d=3  hl=2 l=   1 prim: INTEGER           :02
+   13:d=2  hl=2 l=  16 prim: INTEGER           :3E1D6026B4B0AEA279DCA2EFBBCED82B
+   31:d=2  hl=2 l=  10 cons: SEQUENCE          
+   33:d=3  hl=2 l=   8 prim: OBJECT            :ecdsa-with-SHA256
+   43:d=2  hl=2 l=  96 cons: SEQUENCE          
+   45:d=3  hl=2 l=  11 cons: SET               
+   47:d=4  hl=2 l=   9 cons: SEQUENCE          
+   49:d=5  hl=2 l=   3 prim: OBJECT            :countryName
+   54:d=5  hl=2 l=   2 prim: PRINTABLESTRING   :GB
+   58:d=3  hl=2 l=  24 cons: SET               
+   60:d=4  hl=2 l=  22 cons: SEQUENCE          
+   62:d=5  hl=2 l=   3 prim: OBJECT            :organizationName
+   67:d=5  hl=2 l=  15 prim: PRINTABLESTRING   :Sectigo Limited
+   84:d=3  hl=2 l=  55 cons: SET               
+   86:d=4  hl=2 l=  53 cons: SEQUENCE          
+   88:d=5  hl=2 l=   3 prim: OBJECT            :commonName
+   93:d=5  hl=2 l=  46 prim: PRINTABLESTRING   :Sectigo Public Server Authentication CA DV E36
+  141:d=2  hl=2 l=  30 cons: SEQUENCE          
+  143:d=3  hl=2 l=  13 prim: UTCTIME           :261030000000Z
+  158:d=3  hl=2 l=  13 prim: UTCTIME           :270127235959Z
+  173:d=2  hl=2 l=  21 cons: SEQUENCE          
+## veil cert show github.com-ecdsa.pem
+certificate 0 of 3: 1016 bytes
+version      3
+serial       3e1d6026b4b0...bbced82b (16 bytes)
+signature    ecdsa-with-SHA256
+issuer       C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV E36
+not before   2026-10-30 00:00:00 UTC
+not after    2027-01-27 23:59:59 UTC
+subject      CN=github.com
+public key   EC P-256, 0437ca7789c7...8a2c2b77 (65 bytes)
+extensions   9
+  authorityKeyIdentifier: 1799a804c16f...1ab82663 (20 bytes)
+  subjectKeyIdentifier: 8cb02a1eaeee...a53e3c71 (20 bytes)
+  keyUsage (critical): digitalSignature
+  basicConstraints (critical): CA:FALSE
+  extKeyUsage: serverAuth
+  certificatePolicies: (not read by veil)
+  authorityInfoAccess: (not read by veil)
+  subjectAltName: DNS:github.com, DNS:www.github.com
+  CT timestamps: (not read by veil)
+signature    304402202221...da9e9a18 (70 bytes)
+## openssl x509 -in github.com-ecdsa.pem -noout -text
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            3e:1d:60:26:b4:b0:ae:a2:79:dc:a2:ef:bb:ce:d8:2b
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV E36
+        Validity
+            Not Before: Oct 30 00:00:00 2026 GMT
+            Not After : Jan 27 23:59:59 2027 GMT
+        Subject: CN=github.com
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:37:ca:77:89:c7:fa:fe:bc:ec:01:ff:2d:b5:01:
+                    b8:8e:68:5d:5b:03:6d:b2:f0:46:42:c1:08:36:c3:
+                    99:85:9c:ae:9c:5d:f3:ef:4e:d2:e3:c7:a4:88:23:
+                    01:0d:20:05:3a:06:cb:ae:af:e1:de:f4:c7:f8:e0:
+                    0e:8a:2c:2b:77
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Authority Key Identifier: 
+                17:99:A8:04:C1:6F:E4:2D:70:A8:0A:10:3D:03:D3:E9:1A:B8:26:63
+            X509v3 Subject Key Identifier: 
+                8C:B0:2A:1E:AE:EE:86:5D:00:01:35:B1:E5:8B:69:23:A5:3E:3C:71
+            X509v3 Key Usage: critical
+                Digital Signature
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication
+            X509v3 Certificate Policies: 
+                Policy: 1.3.6.1.4.1.6449.1.2.2.7
+                  CPS: https://sectigo.com/CPS
+                Policy: 2.23.140.1.2.1
+            Authority Information Access: 
+                CA Issuers - URI:http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVE36.crt
+                OCSP - URI:http://ocsp.sectigo.com
+            X509v3 Subject Alternative Name: 
+                DNS:github.com, DNS:www.github.com
+            CT Precertificate SCTs: 
+                Signed Certificate Timestamp:
+                    Version   : v1 (0x0)
+                    Log ID    : 46:A2:39:67:C6:0D:B6:46:87:C6:6F:3D:F9:99:94:76:
+                                93:A6:A6:11:20:84:57:D5:55:E7:E3:D0:A1:D9:B6:46
+                    Timestamp : Oct 30 00:21:07.488 2026 GMT
+                    Extensions: none
+                    Signature : ecdsa-with-SHA256
+                                30:44:02:20:22:10:6D:BA:4E:92:A7:64:A4:C1:E5:10:
+                                EE:08:6A:A8:D4:13:9D:46:76:70:17:F2:54:DD:7C:9A:
+                                9A:C9:E5:32:02:20:56:FA:B7:C4:9D:08:21:CC:3D:AC:
+                                96:33:FC:0E:68:84:DF:AE:0E:78:D5:E3:44:B9:E8:4B:
+                                8F:FE:10:39:81:31
+                Signed Certificate Timestamp:
+                    Version   : v1 (0x0)
+                    Log ID    : A2:81:00:18:73:4E:17:6E:1D:47:E0:95:40:F3:81:BA:
+                                54:66:97:CD:63:A8:43:50:71:6E:B8:09:4E:DA:F1:0D
+                    Timestamp : Oct 30 00:21:07.750 2026 GMT
+                    Extensions: 00:00:05:00:32:1E:E8:F2
+                    Signature : ecdsa-with-SHA256
+                                30:46:02:21:00:A9:1E:FB:C4:AE:D6:3A:CB:47:16:BB:
+                                32:96:D4:25:3C:7A:8E:E5:40:25:68:3E:44:50:68:1F:
+                                57:E4:B2:1E:78:02:21:00:93:75:72:2B:55:A3:45:97:
+                                0A:B6:8D:5A:14:E9:EA:B7:2D:30:ED:80:16:C1:07:C0:
+                                12:EA:92:87:B8:81:7D:E0
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:44:02:20:22:21:55:0b:45:b5:5e:5e:8d:7a:eb:02:b7:56:
+        9d:79:7a:e7:7f:9e:56:cd:4d:af:a3:e0:55:27:28:3e:86:60:
+        02:20:05:c2:b7:5a:67:95:d3:93:7c:ec:a4:48:a1:a2:15:fe:
+        1f:7b:17:29:01:38:2b:a5:28:1b:02:4f:da:9e:9a:18

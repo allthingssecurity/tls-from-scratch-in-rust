@@ -1,0 +1,32 @@
+# veil as a certificate authority, at 20261209000000Z (section 9.12). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+## veil ca root ourroot.key ourroot.pem "veil Book Root CA" --at 20261209000000Z
+ourroot.pem: 379 bytes, serial 1558ec72ae1d...6f3d94ca (16 bytes)
+  subject CN=veil Book Root CA, issuer CN=veil Book Root CA
+  valid 2026-12-09 00:00:00 UTC to 2036-12-06 00:00:00 UTC
+  signed with ecdsa-with-SHA256
+## veil ca issue ourroot.key ourroot.pem localhost.key localhost.pem localhost 127.0.0.1 --at 20261209000000Z
+localhost.pem: 454 bytes, serial 78e6f49d32e6...5d88bdff (16 bytes)
+  subject CN=localhost, issuer CN=veil Book Root CA
+  valid 2026-12-09 00:00:00 UTC to 2027-03-09 00:00:00 UTC
+  signed with ecdsa-with-SHA256
+## shasum -a 256 ourroot.pem localhost.pem (the same on any machine)
+9978883c5f038b2459728573924ea95ac1a5e241b6538b9efc0e41a77330b7df  ourroot.pem
+fa83b1ab0903f98c3892730ca941e7871d364afa5329b4e8a1ae1a1f0ba76fdf  localhost.pem
+## openssl verify -CAfile ourroot.pem localhost.pem
+localhost.pem: OK
+## openssl verify -attime 1796774400 -CAfile ourroot.pem -purpose sslserver -verify_hostname localhost -verify_ip 127.0.0.1 localhost.pem
+localhost.pem: OK
+## veil verify-chain localhost localhost.pem ourroot.pem --at 20261209000000Z
+trust store: 1 root
+chain sent: 1 certificate
+[0] CN=localhost
+    name localhost: matches DNS:localhost
+    valid 2026-12-09 to 2027-03-09: ok on 2026-12-09
+root CN=veil Book Root CA, in the trust store
+    signed [0]: ecdsa-with-SHA256, key EC P-256: good signature
+    CA:TRUE, keyCertSign; valid 2026-12-09 to 2036-12-06: ok
+verdict: OK, localhost is vouched for by a trusted root
+## veil verify-chain 127.0.0.1 localhost.pem ourroot.pem --at 20261209000000Z | tail -1
+verdict: OK, 127.0.0.1 is vouched for by a trusted root
+## openssl verify -attime 1796774400 -CAfile roots.pem localhost.pem (the Mac's roots do not know ours)
+error 20 at 0 depth lookup: unable to get local issuer certificate

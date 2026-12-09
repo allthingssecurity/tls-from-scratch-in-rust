@@ -1,0 +1,29 @@
+# Three failures on purpose (section 9.10). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; 2026-12-09
+
+## 1. veil verify-chain github.com cloudflare.com-ecdsa.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=cloudflare.com
+veil: error: refused: name: github.com is not among its names
+## openssl verify -attime 1796774400 ... -verify_hostname github.com
+error 62 at 0 depth lookup: hostname mismatch
+
+## 2. veil verify-chain github.com github.com-ecdsa.pem roots.pem --at 20270301000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=github.com
+    name github.com: matches DNS:github.com
+veil: error: refused: expired: valid 2026-10-30 to 2027-01-27, checked 2027-03-01
+## openssl verify -attime 1803859200 ... -verify_hostname github.com
+error 10 at 0 depth lookup: certificate has expired
+
+## 3. veil verify-chain github.com broken-chain.pem roots.pem --at 20261209000000Z
+trust store: 151 roots
+chain sent: 3 certificates
+[0] CN=github.com
+    name github.com: matches DNS:github.com
+    valid 2026-10-30 to 2027-01-27: ok on 2026-12-09
+[1] CN=Sectigo Public Server Authentication CA DV E36
+veil: error: refused: signature on [0]: signature does not match the message
+## openssl verify -attime 1796774400 ... -verify_hostname github.com
+error 7 at 0 depth lookup: certificate signature failure

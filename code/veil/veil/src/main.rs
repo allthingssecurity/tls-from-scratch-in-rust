@@ -24,6 +24,12 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | rsa verify pkcs1|pss sha256|sha384 KEYTEXT SIGFILE \
                      | ecdsa sign sha256|sha384 KEYTEXT \
                      | ecdsa verify sha256|sha384 KEYTEXT SIGFILE \
+                     | der FILE [LINES] | cert show FILE [N] \
+                     | verify-chain HOST CHAINFILE ROOTSFILE [--at TIME] \
+                     | ca key KEYFILE [HEX] | key show KEYFILE \
+                     | ca root KEYFILE CERTFILE NAME [--at TIME] \
+                     | ca issue CAKEY CACERT KEYFILE CERTFILE NAME... \
+                     | [--at TIME] \
                      | --version";
 
 fn main() {
@@ -82,6 +88,26 @@ fn main() {
         }
         ["ecdsa", "sign", hash, key] => ecdsa_sign(hash, key),
         ["ecdsa", "verify", hash, key, sig] => ecdsa_verify(hash, key, sig),
+        ["der", file] => der_dump(file, "1000"),
+        ["der", file, lines] => der_dump(file, lines),
+        ["cert", "show", file] => cert_show(file, "0"),
+        ["cert", "show", file, n] => cert_show(file, n),
+        ["verify-chain", host, chain, roots] => {
+            verify_chain(host, chain, roots, None)
+        }
+        ["verify-chain", host, chain, roots, "--at", at] => {
+            verify_chain(host, chain, roots, Some(at))
+        }
+        ["ca", "key", file] => ca_key(file, None),
+        ["ca", "key", file, hex] => ca_key(file, Some(hex)),
+        ["key", "show", file] => key_show(file),
+        ["ca", "root", key, cert, name] => ca_root(key, cert, name, None),
+        ["ca", "root", key, cert, name, "--at", at] => {
+            ca_root(key, cert, name, Some(at))
+        }
+        ["ca", "issue", ca_key, ca_cert, key, cert, rest @ ..] => {
+            ca_issue(ca_key, ca_cert, key, cert, rest)
+        }
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -820,5 +846,398 @@ fn ecdsa_verify(
     veil::ecdsa::verify_message(&curve, hash, &q, &message, &sig)
         .map_err(|e| format!("ECDSA: {e}: refused"))?;
     println!("good signature: ECDSA {} {}", curve.name, hash.name());
+    Ok(())
+}
+
+/// The DER bytes of a file: the first PEM block if the file is text,
+/// else the file as it is.
+fn read_der(file: &str) -> Result<Vec<u8>, String> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    match std::str::from_utf8(&bytes) {
+        Ok(text) if text.contains("-----BEGIN ") => {
+            let blocks = veil::pem::parse(text)?;
+            Ok(blocks.into_iter().next().map(|b| b.1).unwrap_or_default())
+        }
+        _ => Ok(bytes),
+    }
+}
+
+/// `veil der`: every item in a DER file, one a line, nested items
+/// indented: offset, tag, length, and the value when it is short.
+fn der_dump(file: &str, lines: &str) -> Result<(), String> {
+    let max: usize = lines.parse().map_err(|_| "LINES: a number")?;
+    let der = read_der(file)?;
+    let mut out = Vec::new();
+    dump(veil::der::Reader::new(&der), 0, &mut out)?;
+    for line in out.iter().take(max) {
+        println!("{line}");
+    }
+    if out.len() > max {
+        println!("... ({} more items)", out.len() - max);
+    }
+    Ok(())
+}
+
+fn dump(
+    mut r: veil::der::Reader,
+    depth: usize,
+    out: &mut Vec<String>,
+) -> Result<(), String> {
+    use veil::der;
+    while !r.is_empty() {
+        let at = r.offset();
+        let item = r.read().map_err(|e| e.to_string())?;
+        let name = match item.tag {
+            der::BOOLEAN => "BOOLEAN",
+            der::INTEGER => "INTEGER",
+            der::BIT_STRING => "BIT STRING",
+            der::OCTET_STRING => "OCTET STRING",
+            der::NULL => "NULL",
+            der::OID => "OID",
+            der::UTF8_STRING => "UTF8String",
+            der::PRINTABLE_STRING => "PrintableString",
+            der::IA5_STRING => "IA5String",
+            der::UTC_TIME => "UTCTime",
+            der::GENERALIZED_TIME => "GeneralizedTime",
+            der::SEQUENCE => "SEQUENCE",
+            der::SET => "SET",
+            t if t & 0xc0 == 0x80 => "",
+            _ => "?",
+        };
+        let name = if name.is_empty() {
+            format!("[{}]", item.tag & 0x1f)
+        } else {
+            name.to_string()
+        };
+        let v = item.value;
+        let shown = match item.tag {
+            der::OID => der::oid_to_string(&item).map_err(|e| e.to_string())?,
+            der::UTF8_STRING
+            | der::PRINTABLE_STRING
+            | der::IA5_STRING
+            | der::UTC_TIME
+            | der::GENERALIZED_TIME => {
+                format!("{:?}", String::from_utf8_lossy(v))
+            }
+            der::BOOLEAN | der::INTEGER if v.len() <= 20 => hex(v),
+            _ if item.tag & 0x20 == 0 && v.len() <= 8 => hex(v),
+            _ if item.tag & 0x20 == 0 => format!("({} bytes)", v.len()),
+            _ => String::new(),
+        };
+        let pad = "  ".repeat(depth);
+        let head = format!("{at:5} {:02x} {:4} {pad}{name}", item.tag, v.len());
+        out.push(format!("{head} {shown}").trim_end().to_string());
+        if item.tag & 0x20 != 0 {
+            dump(item.reader(), depth + 1, out)?;
+        }
+    }
+    Ok(())
+}
+
+/// Every certificate in a file (PEM blocks labelled CERTIFICATE, or one
+/// DER certificate), and how many could not be read.
+fn read_certs(
+    file: &str,
+) -> Result<(Vec<veil::x509::Certificate>, usize), String> {
+    use veil::x509::Certificate;
+    let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    let blocks = match std::str::from_utf8(&bytes) {
+        Ok(text) if text.contains("-----BEGIN ") => veil::pem::parse(text)
+            .map_err(|e| format!("{file}: {e}"))?
+            .into_iter()
+            .filter(|(label, _)| label == "CERTIFICATE")
+            .map(|(_, der)| der)
+            .collect(),
+        _ => vec![bytes],
+    };
+    let mut certs = Vec::new();
+    let mut bad = 0;
+    for der in blocks {
+        match Certificate::from_der(&der) {
+            Ok(c) => certs.push(c),
+            Err(_) => bad += 1,
+        }
+    }
+    Ok((certs, bad))
+}
+
+/// keyUsage bits by name (RFC 5280 4.2.1.3).
+fn key_usage_names(bits: u16) -> String {
+    let names = [
+        "digitalSignature",
+        "nonRepudiation",
+        "keyEncipherment",
+        "dataEncipherment",
+        "keyAgreement",
+        "keyCertSign",
+        "cRLSign",
+        "encipherOnly",
+        "decipherOnly",
+    ];
+    let set: Vec<&str> = (0..9)
+        .filter(|i| bits & (0x8000 >> i) != 0)
+        .map(|i| names[i])
+        .collect();
+    set.join(", ")
+}
+
+fn oid_name(oid: &str) -> &str {
+    match oid {
+        "2.5.29.14" => "subjectKeyIdentifier",
+        "2.5.29.15" => "keyUsage",
+        "2.5.29.17" => "subjectAltName",
+        "2.5.29.19" => "basicConstraints",
+        "2.5.29.31" => "crlDistributionPoints",
+        "2.5.29.32" => "certificatePolicies",
+        "2.5.29.35" => "authorityKeyIdentifier",
+        "2.5.29.37" => "extKeyUsage",
+        "1.3.6.1.5.5.7.1.1" => "authorityInfoAccess",
+        "1.3.6.1.4.1.11129.2.4.2" => "CT timestamps",
+        "1.3.6.1.5.5.7.3.1" => "serverAuth",
+        "1.3.6.1.5.5.7.3.2" => "clientAuth",
+        _ => oid,
+    }
+}
+
+/// Long hex shortened to its first and last bytes.
+fn hex_short(bytes: &[u8]) -> String {
+    if bytes.len() <= 12 {
+        return hex(bytes);
+    }
+    let n = bytes.len();
+    format!(
+        "{}...{} ({n} bytes)",
+        hex(&bytes[..6]),
+        hex(&bytes[n - 4..])
+    )
+}
+
+/// `veil cert show`: the fields of the N-th certificate in a file, in
+/// the order RFC 5280 4.1 lists them.
+fn cert_show(file: &str, n: &str) -> Result<(), String> {
+    use veil::x509::{AltName, PublicKey};
+    let n: usize = n.parse().map_err(|_| "N: a number")?;
+    let (certs, _) = read_certs(file)?;
+    let c = certs.get(n).ok_or(format!("{file}: no certificate {n}"))?;
+    println!("certificate {n} of {}: {} bytes", certs.len(), c.der.len());
+    println!("version      {}", c.version);
+    println!("serial       {}", hex_short(&c.serial));
+    println!("signature    {}", c.sig_alg.name());
+    println!("issuer       {}", c.issuer.text);
+    println!("not before   {}", c.not_before);
+    println!("not after    {}", c.not_after);
+    println!("subject      {}", c.subject.text);
+    let key = match &c.key {
+        PublicKey::Rsa(k) => format!(
+            "{}, n = {}, e = {}",
+            c.key.describe(),
+            hex_short(&k.n.to_be_bytes(k.size()).unwrap_or_default()),
+            k.e.to_dec()
+        ),
+        PublicKey::Ec(_, point) => {
+            format!("{}, {}", c.key.describe(), hex_short(point))
+        }
+        PublicKey::Other(what) => what.clone(),
+    };
+    println!("public key   {key}");
+    println!("extensions   {}", c.extensions.len());
+    for e in &c.extensions {
+        let crit = if e.critical { " (critical)" } else { "" };
+        let value = match e.oid.as_str() {
+            "2.5.29.17" => {
+                let names: Vec<String> = c
+                    .alt_names
+                    .iter()
+                    .map(|a| match a {
+                        AltName::Dns(d) => format!("DNS:{d}"),
+                        AltName::Ip(ip) if ip.len() == 4 => format!(
+                            "IP:{}",
+                            ip.iter()
+                                .map(|b| b.to_string())
+                                .collect::<Vec<_>>()
+                                .join(".")
+                        ),
+                        AltName::Ip(ip) => format!("IP:{}", hex(ip)),
+                        AltName::Other(t) => format!("[{}]", t & 0x1f),
+                    })
+                    .collect();
+                names.join(", ")
+            }
+            "2.5.29.19" => match c.ca {
+                Some((true, Some(len))) => format!("CA:TRUE, pathLen {len}"),
+                Some((true, None)) => "CA:TRUE".to_string(),
+                _ => "CA:FALSE".to_string(),
+            },
+            "2.5.29.15" => key_usage_names(c.key_usage.unwrap_or(0)),
+            "2.5.29.37" => {
+                let uses = c.ext_key_usage.clone().unwrap_or_default();
+                let names: Vec<&str> =
+                    uses.iter().map(|u| oid_name(u)).collect();
+                names.join(", ")
+            }
+            "2.5.29.14" => {
+                hex_short(c.subject_key_id.as_deref().unwrap_or(&[]))
+            }
+            "2.5.29.35" => {
+                hex_short(c.authority_key_id.as_deref().unwrap_or(&[]))
+            }
+            _ => "(not read by veil)".to_string(),
+        };
+        println!("  {}{crit}: {value}", oid_name(&e.oid));
+    }
+    println!("signature    {}", hex_short(&c.signature));
+    Ok(())
+}
+
+/// `veil verify-chain`: check the chain a site sent (the certificates in
+/// CHAINFILE, the site's own first) for HOST against the roots in
+/// ROOTSFILE, at TIME (`20261209000000Z`) or now.
+fn verify_chain(
+    host: &str,
+    chain_file: &str,
+    roots_file: &str,
+    at: Option<&str>,
+) -> Result<(), String> {
+    use veil::time::Time;
+    let now = match at {
+        Some(t) => Time::parse(t).ok_or(format!("not a time: {t}"))?,
+        None => Time::now(),
+    };
+    let (roots, skipped) = read_certs(roots_file)?;
+    let (sent, bad) = read_certs(chain_file)?;
+    if bad > 0 {
+        return Err(format!("{chain_file}: {bad} certificates unreadable"));
+    }
+    let skipped = if skipped > 0 {
+        format!(" ({skipped} unreadable, skipped)")
+    } else {
+        String::new()
+    };
+    let plural = |n: usize| if n == 1 { "" } else { "s" };
+    let (r, n) = (roots.len(), sent.len());
+    println!("trust store: {r} root{}{skipped}", plural(r));
+    println!("chain sent: {n} certificate{}", plural(n));
+    let outcome = veil::chain::verify_chain(host, &sent, &roots, now);
+    for line in &outcome.log {
+        println!("{line}");
+    }
+    match outcome.verdict {
+        Ok(()) => {
+            println!("verdict: OK, {host} is vouched for by a trusted root");
+            Ok(())
+        }
+        Err(e) => Err(format!("refused: {e}")),
+    }
+}
+
+fn time_arg(at: Option<&str>) -> Result<veil::time::Time, String> {
+    match at {
+        Some(t) => veil::time::Time::parse(t).ok_or(format!("not a time: {t}")),
+        None => Ok(veil::time::Time::now()),
+    }
+}
+
+fn write_file(file: &str, text: &str) -> Result<(), String> {
+    std::fs::write(file, text).map_err(|e| format!("{file}: {e}"))
+}
+
+/// `veil ca key`: a P-256 private key in a PEM file: random, or the
+/// given number (the book's fixed test keys).
+fn ca_key(file: &str, hex: Option<&str>) -> Result<(), String> {
+    use veil::ca::KeyPair;
+    let (key, how) = match hex {
+        Some(h) => {
+            let d =
+                veil::bignum::Big::from_hex(h).map_err(|e| e.to_string())?;
+            (KeyPair::from_private(d)?, "fixed test key")
+        }
+        None => (KeyPair::random()?, "random"),
+    };
+    write_file(file, &veil::pem::encode("EC PRIVATE KEY", &key.to_der()))?;
+    println!("{file}: P-256 private key ({how})");
+    Ok(())
+}
+
+/// A key file, either label; made at random if the file is not there.
+fn load_key(file: &str) -> Result<veil::ca::KeyPair, String> {
+    if !std::path::Path::new(file).exists() {
+        ca_key(file, None)?;
+    }
+    let text =
+        std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let blocks = veil::pem::parse(&text).map_err(|e| format!("{file}: {e}"))?;
+    let (label, der) = blocks.first().ok_or(format!("{file}: no PEM block"))?;
+    veil::ca::KeyPair::from_pem_block(label, der)
+        .map_err(|e| format!("{file}: {e}"))
+}
+
+/// `veil key show`: which kind of file it is and the public point.
+fn key_show(file: &str) -> Result<(), String> {
+    let text =
+        std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let label = text.lines().next().unwrap_or("").to_string();
+    let key = load_key(file)?;
+    println!("{label}");
+    println!("P-256 public point: {}", hex(&key.point));
+    Ok(())
+}
+
+/// `veil ca root`: a self-signed root certificate for 3650 days.
+fn ca_root(
+    key_file: &str,
+    cert_file: &str,
+    name: &str,
+    at: Option<&str>,
+) -> Result<(), String> {
+    let key = load_key(key_file)?;
+    let der = veil::ca::make_root(&key, name, time_arg(at)?, 3650);
+    write_file(cert_file, &veil::pem::encode("CERTIFICATE", &der))?;
+    summary(cert_file, &der)
+}
+
+/// `veil ca issue`: a 90-day server certificate for NAME... signed by
+/// the CA's key, its issuer name copied from the CA's certificate.
+fn ca_issue(
+    ca_key_file: &str,
+    ca_cert_file: &str,
+    key_file: &str,
+    cert_file: &str,
+    rest: &[&str],
+) -> Result<(), String> {
+    let (names, at) = match rest {
+        [names @ .., "--at", at] => (names, Some(*at)),
+        names => (names, None),
+    };
+    if names.is_empty() {
+        return Err("ca issue: at least one NAME".into());
+    }
+    let ca_key = load_key(ca_key_file)?;
+    let (cas, _) = read_certs(ca_cert_file)?;
+    let ca = cas
+        .first()
+        .ok_or(format!("{ca_cert_file}: no certificate"))?;
+    if !matches!(&ca.key, veil::x509::PublicKey::Ec(_, p) if *p == ca_key.point)
+    {
+        return Err(format!("{ca_key_file} is not the key of {ca_cert_file}"));
+    }
+    let key = load_key(key_file)?;
+    let now = time_arg(at)?;
+    let der = veil::ca::issue(&ca_key, &ca.subject.der, &key, names, now, 90);
+    write_file(cert_file, &veil::pem::encode("CERTIFICATE", &der))?;
+    summary(cert_file, &der)
+}
+
+/// What was written, read back with veil's own reader.
+fn summary(file: &str, der: &[u8]) -> Result<(), String> {
+    let c =
+        veil::x509::Certificate::from_der(der).map_err(|e| e.to_string())?;
+    println!(
+        "{file}: {} bytes, serial {}",
+        der.len(),
+        hex_short(&c.serial)
+    );
+    println!("  subject {}, issuer {}", c.subject.text, c.issuer.text);
+    println!("  valid {} to {}", c.not_before, c.not_after);
+    println!("  signed with {}", c.sig_alg.name());
     Ok(())
 }
