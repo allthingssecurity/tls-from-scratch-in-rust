@@ -1,7 +1,9 @@
 //! veil: TLS 1.3 from scratch, for learning. The chapters fill it in.
 
 pub mod aes;
+pub mod bignum;
 pub mod ctr;
+pub mod dh;
 pub mod gcm;
 pub mod hmac;
 pub mod random;

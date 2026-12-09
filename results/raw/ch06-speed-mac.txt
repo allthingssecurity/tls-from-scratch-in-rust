@@ -1,0 +1,8 @@
+# A power on the 2048-bit clock, --release (section 6.11). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## Apple M4 Pro
+## cargo run --release --example modpow_speed
+veil, 2048-bit clock,  225-bit private key: median 2.074 ms (min 2.064, max 2.149), 482 per second [de]
+veil, 2048-bit clock,  256-bit private key: median 2.374 ms (min 2.363, max 2.399), 421 per second [1a]
+veil, 2048-bit clock, 2048-bit private key: median 20.707 ms (min 20.394, max 20.762), 48 per second [54]
+## openssl speed -seconds 1 ffdh2048 (one shared secret per op), 5 runs:
+  median 7448.0 per second (min 7417.0, max 7464.0)

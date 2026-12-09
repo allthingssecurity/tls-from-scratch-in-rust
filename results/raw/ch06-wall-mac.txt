@@ -1,0 +1,8 @@
+# The wall: a key both sides must already share (opening). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## key.bin: 6b9b22dcd216cbde8d7b2a2845220d6b (a test key)
+## guess.key: 6b9b22dcd216cbde8d7b2a2845220d6c (one byte off)
+## printf '%s' 'Meet me at the north gate of the park at nine tonight.' | veil gcm seal key.bin 000000000000000000000001 |
+##   veil gcm open guess.key 000000000000000000000001
+veil: error: tag does not match: refused
+## the same, opened with key.bin:
+Meet me at the north gate of the park at nine tonight.

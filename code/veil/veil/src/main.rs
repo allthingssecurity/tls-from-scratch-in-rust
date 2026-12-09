@@ -13,7 +13,9 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | check KEYFILE \
                      | gcm seal|open KEYFILE NONCE [AAD] \
                      | gcm send KEYFILE N HEADER \
-                     | gcm receive KEYFILE COUNTERFILE | --version";
+                     | gcm receive KEYFILE COUNTERFILE | calc \
+                     | dh public KEYFILE | dh secret KEYFILE THEIRS \
+                     | dh listen|connect PORT KEYFILE | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -46,6 +48,12 @@ fn main() {
         }
         ["gcm", "send", key, n, header] => gcm_send(key, n, header),
         ["gcm", "receive", key, counter] => gcm_receive(key, counter),
+        ["calc"] => calc(),
+        ["dh", "public", key] => dh_public(key),
+        ["dh", "secret", key, theirs] => dh_secret(key, theirs),
+        ["dh", role @ ("listen" | "connect"), port, key] => {
+            dh_talk(role, port, key)
+        }
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -318,4 +326,141 @@ fn gcm_receive(key_file: &str, counter_file: &str) -> Result<(), String> {
     std::fs::write(counter_file, format!("{n}\n"))
         .map_err(|e| format!("{counter_file}: {e}"))?;
     io::stdout().write_all(&plain).map_err(|e| e.to_string())
+}
+
+/// Read lines such as `mul 12 13` or `powmod 5 13 23` from standard input
+/// and print each answer in decimal: a big-number calculator, which the
+/// chapter's referee script checks against Python.
+fn calc() -> Result<(), String> {
+    use veil::bignum::Big;
+    let mut out = io::stdout().lock();
+    for line in io::stdin().lines() {
+        let line = line.map_err(|e| e.to_string())?;
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let Some((op, args)) = words.split_first() else {
+            continue;
+        };
+        let n = args
+            .iter()
+            .map(|s| Big::parse(s))
+            .collect::<Result<Vec<Big>, _>>()
+            .map_err(|e| e.to_string())?;
+        let answer = match (*op, n.as_slice()) {
+            ("add", [a, b]) => Some(a.add(b).to_dec()),
+            ("sub", [a, b]) => a.sub(b).map(|d| d.to_dec()),
+            ("mul", [a, b]) => Some(a.mul(b).to_dec()),
+            ("divrem", [a, b]) => a
+                .divrem(b)
+                .map(|(q, r)| format!("{} {}", q.to_dec(), r.to_dec())),
+            ("powmod", [a, e, m]) => a.modpow(e, m).map(|x| x.to_dec()),
+            _ => return Err(format!("cannot calculate {line:?}")),
+        };
+        let answer = answer.unwrap_or_else(|| "none".to_string());
+        writeln!(out, "{answer}").map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// A private key: the bytes of a key file, read as one big number.
+fn read_private(key_file: &str) -> Result<veil::bignum::Big, String> {
+    let bytes =
+        std::fs::read(key_file).map_err(|e| format!("{key_file}: {e}"))?;
+    Ok(veil::bignum::Big::from_be_bytes(&bytes))
+}
+
+/// A number below the 2048-bit clock's p as exactly 256 bytes.
+fn bytes256(n: &veil::bignum::Big) -> Vec<u8> {
+    n.to_be_bytes(veil::dh::LEN).expect("below p, so 256 bytes")
+}
+
+/// Print the ffdhe2048 public key of a private key file: 2^a mod p.
+fn dh_public(key_file: &str) -> Result<(), String> {
+    let group = veil::dh::Group::ffdhe2048();
+    let public = group.public_key(&read_private(key_file)?);
+    println!("{}", hex(&bytes256(&public)));
+    Ok(())
+}
+
+/// Print the ffdhe2048 shared secret of a private key file and the other
+/// side's public key (hex digits).
+fn dh_secret(key_file: &str, theirs: &str) -> Result<(), String> {
+    let group = veil::dh::Group::ffdhe2048();
+    let theirs =
+        veil::bignum::Big::from_hex(theirs).map_err(|e| e.to_string())?;
+    let secret = group
+        .shared_secret(&read_private(key_file)?, &theirs)
+        .map_err(|e| e.to_string())?;
+    println!("{}", hex(&bytes256(&secret)));
+    Ok(())
+}
+
+/// `veil dh listen PORT KEYFILE` (Bob) and `veil dh connect PORT KEYFILE`
+/// (Alice): agree on a key in public, then each side sends one message,
+/// read from standard input, sealed with AES-GCM under that key.
+fn dh_talk(role: &str, port: &str, key_file: &str) -> Result<(), String> {
+    use std::net::{Shutdown, TcpListener, TcpStream};
+    let port: u16 = port.parse().map_err(|_| format!("not a port: {port}"))?;
+    let (me, them) = match role {
+        "listen" => ("bob", "Alice"),
+        _ => ("alice", "Bob"),
+    };
+    let message = stdin()?;
+    let private = read_private(key_file)?;
+    let mut conn = match role {
+        "listen" => TcpListener::bind(("127.0.0.1", port))
+            .and_then(|l| l.accept())
+            .map(|(conn, _)| conn),
+        _ => TcpStream::connect(("127.0.0.1", port)),
+    }
+    .map_err(|e| format!("port {port}: {e}"))?;
+    let io = |e: io::Error| e.to_string();
+
+    // Swap public keys, 256 bytes each: Alice speaks first, Bob answers.
+    let group = veil::dh::Group::ffdhe2048();
+    let mine = group.public_key(&private);
+    let mut theirs = [0u8; veil::dh::LEN];
+    if me == "alice" {
+        conn.write_all(&bytes256(&mine)).map_err(io)?;
+    }
+    conn.read_exact(&mut theirs).map_err(io)?;
+    if me == "bob" {
+        conn.write_all(&bytes256(&mine)).map_err(io)?;
+    }
+    let theirs = veil::bignum::Big::from_be_bytes(&theirs);
+    let secret = group
+        .shared_secret(&private, &theirs)
+        .map_err(|e| e.to_string())?;
+    let show = |label: &str, n: &veil::bignum::Big| {
+        println!("{me}: {label:<18} {}...", hex(&bytes256(n)[..8]));
+    };
+    show("my public key", &mine);
+    show(&format!("{them}'s public key"), &theirs);
+    show("shared secret", &secret);
+
+    // The AES key: the first 16 bytes of the secret's SHA-256.
+    let digest = sha256(&bytes256(&secret));
+    let key: [u8; 16] = digest[..16].try_into().expect("32 bytes");
+    // One key, two senders: Alice seals with nonce 1, Bob with nonce 2.
+    let (send, receive) = if me == "alice" { (1, 2) } else { (2, 1) };
+    let sealed = veil::gcm::seal(&key, &nonce_for(send), b"", &message)
+        .map_err(|e| e.to_string())?;
+    if me == "alice" {
+        conn.write_all(&sealed).map_err(io)?;
+        conn.shutdown(Shutdown::Write).map_err(io)?; // "I am done"
+    }
+    let mut got = Vec::new();
+    conn.read_to_end(&mut got).map_err(io)?;
+    let opened = veil::gcm::open(&key, &nonce_for(receive), b"", &got)
+        .map_err(|e| e.to_string())?;
+    if me == "bob" {
+        conn.write_all(&sealed).map_err(io)?;
+    }
+    println!("{me}: {:<18} {}", "AES key", hex(&key));
+    println!(
+        "{me}: sent {} sealed bytes, got {}",
+        sealed.len(),
+        got.len()
+    );
+    println!("{me}: {them} says: {:?}", String::from_utf8_lossy(&opened));
+    Ok(())
 }

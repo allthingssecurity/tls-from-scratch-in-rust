@@ -1,0 +1,10 @@
+# Eve tries every x (section 6.5), --release. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## cargo run --release --example dlog
+23-hour clock: 5^x mod 23 = 19 for x = 15
+  found after 15 tries, 17 ns per search
+2048-bit clock: 200000 tries in 0.082 s
+  2.449e6 tries per second, on one core
+  every x below 2^64: 2.4e5 years
+  every x below 2^128: 4.4e24 years
+  every x below 2^256: 1.5e63 years
+  hours on the clock: a number of 617 digits

@@ -1,0 +1,44 @@
+# One ffdhe2048 exchange: veil and openssl (section 6.9). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); 2026-12-09
+## $OPENSSL version: OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)
+## Alice's private key (test key, 32 bytes): 712c333ea888bf0c974a0cfd523d6fc51dfbe1717e4b2d065560b399bf0aebd9
+## Bob's private key (test key, 32 bytes):   c64209c2af3a5f4582e8ac850b0bee39eed4f9b48a7e9dadcd504f1598112cf8
+## veil dh public alice.key
+dfdb46615cff94f0fddcd141e352d180d75a6015b77ef005557aa14b9c0a749e
+41365976c9a4004f59d4571c04d11a478e9f9608a4b7b0ceb8520f0994c0254f
+cd43a4b1c0232c80ca4be58c14661b17bcf1b77ad8dc1e86b32a2ccaf47d8051
+620f7746fc5f61b3b6b867f802a9aae0de7e80531464af0eca7a99b00d9ecf39
+7c8a341bab553819b6af6e4a00dd0325b40069dd1787aa007bd3894062a8241e
+c60c34c2295f206079b1fc9c4ddef7034f6186c691d9866adac45c4ef66c50cf
+462b4704ff0550d41c420c207b811cda700bbc43e8997dad33dd5ae055d18d7c
+05b17f339b79beb3c852d484b09d2cccd6c05302da5a2576f50fa729a9533e74
+## openssl pkey -text, Alice's key: the lines after GROUP and public-key
+GROUP: ffdhe2048
+public-key:
+    00:df:db:46:61:5c:ff:94:f0:fd:dc:d1:41:e3:52:
+    d1:80:d7:5a:60:15:b7:7e:f0:05:55:7a:a1:4b:9c:
+    0a:74:9e:41:36:59:76:c9:a4:00:4f:59:d4:57:1c:
+    ...
+## veil dh public bob.key (first 64 hex digits): cee8e7eaeb89c34d9959b7be714206f3446a8905c5f3e813f01a1de8527a526f
+## openssl, Bob's public key (first line):     00:ce:e8:e7:ea:eb:89:c3:4d:99:59:b7:be:71:42:
+## veil dh secret alice.key <Bob's public key>
+ec0a6feadb02bfae86e7cafb977fd290a61430633c5d63bc3cbfcef4de5e493f
+d9142b891222ab018d6c2c3c5c6e61f888c0064f9c5f26f23cca3f7c753041a5
+f1d0d03ea825480eb1b9c8f1ca3da74f07b2c763c9b416e49237c722b12a92ec
+45ac3e2709573fea64e02f26cde800fce3f59fd83c4bd9610b7cb25ee65cab75
+bb6ef021de3fd4c493f4797bf0468947a4c623fbb0bd18406b5a121bf9a2dcc0
+49391a0fd00c3b7c9256b0a241513379ed661b5b054a3e96fe89bbdbed63e5ab
+9f9c0ee3ddfa64bbc520e1a558f4c55cd9a163894612441fb4f06b7d20dc1f20
+546085ccb00d1f4d8da9279844b5e447b72ba9c14f67927abb35cd6253619ab0
+## veil dh secret bob.key <Alice's public key>: the same: yes
+## openssl pkeyutl -derive -inkey alice.der -peerkey bob.pub.pem | xxd -p
+ec0a6feadb02bfae86e7cafb977fd290a61430633c5d63bc3cbfcef4de5e
+493fd9142b891222ab018d6c2c3c5c6e61f888c0064f9c5f26f23cca3f7c
+753041a5f1d0d03ea825480eb1b9c8f1ca3da74f07b2c763c9b416e49237
+c722b12a92ec45ac3e2709573fea64e02f26cde800fce3f59fd83c4bd961
+0b7cb25ee65cab75bb6ef021de3fd4c493f4797bf0468947a4c623fbb0bd
+18406b5a121bf9a2dcc049391a0fd00c3b7c9256b0a241513379ed661b5b
+054a3e96fe89bbdbed63e5ab9f9c0ee3ddfa64bbc520e1a558f4c55cd9a1
+63894612441fb4f06b7d20dc1f20546085ccb00d1f4d8da9279844b5e447
+b72ba9c14f67927abb35cd6253619ab0
+## openssl, from Bob's side: the same bytes: yes
+## openssl genpkey -algorithm DH -pkeyopt group:ffdhe2048: its private key has 223 bits (random, at most 225)
