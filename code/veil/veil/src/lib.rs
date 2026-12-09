@@ -13,6 +13,7 @@ pub mod gcm;
 pub mod hashalg;
 pub mod hkdf;
 pub mod hmac;
+pub mod http;
 pub mod pem;
 pub mod random;
 pub mod rfc6979;

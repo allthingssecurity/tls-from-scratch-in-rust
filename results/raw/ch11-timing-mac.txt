@@ -1,0 +1,9 @@
+# Handshake time (TCP connected to handshake done), --release. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; curl 8.7.1; 2026-12-09 07:52 UTC
+## against veil serve on 127.0.0.1 (no network)
+veil: median 14.8 ms, min 14.2, max 15.9 (15 runs)
+      of which checking signatures: median 13.9 ms, min 13.4, max 15.2 (15 runs)
+curl: median 2.8 ms, min 2.7, max 3.0 (15 runs)
+## against example.com (over the network)
+veil: median 49.9 ms, min 48.8, max 55.5 (15 runs)
+      of which checking signatures: median 40.1 ms, min 39.0, max 41.2 (15 runs)
+curl: median 11.7 ms, min 10.3, max 18.3 (15 runs)

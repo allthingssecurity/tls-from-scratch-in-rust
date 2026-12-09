@@ -1,0 +1,64 @@
+# What veil serve printed, one connection after another. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; curl 8.7.1; 2026-12-09 07:52 UTC
+veil: serving https://localhost:8443/ on 127.0.0.1 (1 certificate(s))
+veil: connection from 127.0.0.1:PORT
+veil: <- ClientHello: name localhost, ALPN h2 http/1.1, session id 32 bytes, key shares x25519
+veil: -> ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: -> ChangeCipherSpec (compatibility mode)
+veil: -> EncryptedExtensions: ALPN http/1.1
+veil: -> Certificate: 1 certificate(s)
+veil: -> CertificateVerify: ecdsa_secp256r1_sha256
+veil: -> Finished
+veil: <- Finished: equal to veil's own
+veil: <- GET / HTTP/1.1 (curl/8.7.1)
+veil: -> 200 OK, 432 bytes of page; close_notify
+veil: connection from 127.0.0.1:PORT
+veil: <- ClientHello: name localhost, ALPN h2 http/1.1, session id 32 bytes, key shares x25519
+veil: -> ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: -> ChangeCipherSpec (compatibility mode)
+veil: -> EncryptedExtensions: ALPN http/1.1
+veil: -> Certificate: 1 certificate(s)
+veil: -> CertificateVerify: ecdsa_secp256r1_sha256
+veil: -> Finished
+veil: connection failed: received alert unknown_ca (48)
+veil: connection from 127.0.0.1:PORT
+veil: <- ClientHello: name localhost, ALPN (none), session id 32 bytes, key shares X25519MLKEM768 x25519
+veil: -> ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: -> ChangeCipherSpec (compatibility mode)
+veil: -> EncryptedExtensions: ALPN (none asked)
+veil: -> Certificate: 1 certificate(s)
+veil: -> CertificateVerify: ecdsa_secp256r1_sha256
+veil: -> Finished
+veil: <- Finished: equal to veil's own
+veil: <- GET / HTTP/1.1 (no User-Agent)
+veil: -> 200 OK, 433 bytes of page; close_notify
+veil: connection from 127.0.0.1:PORT
+veil: <- ClientHello: name localhost, ALPN (none), session id 32 bytes, key shares P-256
+veil: -> HelloRetryRequest: x25519, please
+veil: <- ClientHello: name localhost, ALPN (none), session id 32 bytes, key shares x25519
+veil: -> ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: -> EncryptedExtensions: ALPN (none asked)
+veil: -> Certificate: 1 certificate(s)
+veil: -> CertificateVerify: ecdsa_secp256r1_sha256
+veil: -> Finished
+veil: <- Finished: equal to veil's own
+veil: <- the client closed before any request
+veil: connection from 127.0.0.1:PORT
+veil: <- ClientHello: name localhost, ALPN h2 http/1.1, session id 32 bytes, key shares GREASE X25519MLKEM768 x25519
+veil: -> ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: -> ChangeCipherSpec (compatibility mode)
+veil: -> EncryptedExtensions: ALPN http/1.1
+veil: -> Certificate: 1 certificate(s)
+veil: -> CertificateVerify: ecdsa_secp256r1_sha256
+veil: -> Finished
+veil: connection failed: received alert certificate_unknown (46)
+veil: connection from 127.0.0.1:PORT
+veil: <- ClientHello: name localhost, ALPN h2 http/1.1, session id 32 bytes, key shares GREASE X25519MLKEM768 x25519
+veil: -> ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: -> ChangeCipherSpec (compatibility mode)
+veil: -> EncryptedExtensions: ALPN http/1.1
+veil: -> Certificate: 1 certificate(s)
+veil: -> CertificateVerify: ecdsa_secp256r1_sha256
+veil: -> Finished
+veil: <- Finished: equal to veil's own
+veil: <- GET / HTTP/1.1 (Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36)
+veil: -> 200 OK, 550 bytes of page; close_notify

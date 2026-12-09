@@ -14,6 +14,7 @@ pub const DECODE_ERROR: u8 = 50;
 pub const DECRYPT_ERROR: u8 = 51;
 pub const PROTOCOL_VERSION: u8 = 70;
 pub const INTERNAL_ERROR: u8 = 80;
+pub const NO_APPLICATION_PROTOCOL: u8 = 120;
 
 pub fn name(code: u8) -> &'static str {
     match code {
@@ -25,6 +26,7 @@ pub fn name(code: u8) -> &'static str {
         BAD_CERTIFICATE => "bad_certificate",
         UNSUPPORTED_CERTIFICATE => "unsupported_certificate",
         CERTIFICATE_EXPIRED => "certificate_expired",
+        46 => "certificate_unknown",
         ILLEGAL_PARAMETER => "illegal_parameter",
         UNKNOWN_CA => "unknown_ca",
         DECODE_ERROR => "decode_error",
@@ -34,6 +36,7 @@ pub fn name(code: u8) -> &'static str {
         109 => "missing_extension",
         110 => "unsupported_extension",
         112 => "unrecognized_name",
+        NO_APPLICATION_PROTOCOL => "no_application_protocol",
         _ => "an alert veil does not name",
     }
 }

@@ -1,0 +1,2 @@
+# cargo test (chapter 11's modules). mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; curl 8.7.1; 2026-12-09 07:52 UTC
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s

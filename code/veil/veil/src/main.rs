@@ -31,7 +31,10 @@ const USAGE: &str = "usage: veil keygen N FILE | encrypt KEYFILE \
                      | ca issue CAKEY CACERT KEYFILE CERTFILE NAME... \
                      | [--at TIME] \
                      | hkdf extract SALT IKM | hkdf expand PRK INFO LEN \
-                     | connect HOST:PORT ROOTSFILE [--at TIME] | --version";
+                     | connect HOST:PORT ROOTSFILE [--at TIME] \
+                     | get URL ROOTSFILE \
+                     | serve --cert FILE --key FILE [--port N] [--count N] \
+                     | proxy PORT HOST ROOTSFILE [--count N] | --version";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -113,6 +116,12 @@ fn main() {
         ["hkdf", "expand", prk, info, len] => hkdf_expand(prk, info, len),
         ["connect", addr, roots] => connect(addr, roots, None),
         ["connect", addr, roots, "--at", at] => connect(addr, roots, Some(at)),
+        ["get", url, roots] => get(url, roots),
+        ["serve", rest @ ..] => serve(rest),
+        ["proxy", port, host, roots] => proxy(port, host, roots, None),
+        ["proxy", port, host, roots, "--count", n] => {
+            proxy(port, host, roots, Some(n))
+        }
         _ => {
             eprintln!("{USAGE}");
             exit(2);
@@ -1270,16 +1279,12 @@ fn hkdf_expand(prk: &str, info: &str, len: &str) -> Result<(), String> {
 /// standard input goes out sealed, and what comes back is printed.
 fn connect(addr: &str, roots: &str, at: Option<&str>) -> Result<(), String> {
     let host = addr.rsplit_once(':').map(|(h, _)| h).unwrap_or(addr);
-    let (roots, _) = read_certs(roots)?;
-    let trust = veil::tls::verify::Trust {
-        roots,
-        now: time_arg(at)?,
-    };
+    let trust = load_trust(roots, at)?;
     let stream = std::net::TcpStream::connect(addr)
         .map_err(|e| format!("{addr}: {e}"))?;
     let mut log = |line: String| eprintln!("veil: {line}");
     let mut tls =
-        veil::tls::client::Client::connect(stream, host, &trust, &mut log)
+        veil::tls::client::connect(stream, host, &[], &trust, &mut log)
             .map_err(|e| e.to_string())?;
     eprintln!("veil: handshake done; type a line");
     for line in io::stdin().lines() {
@@ -1291,13 +1296,344 @@ fn connect(addr: &str, roots: &str, at: Option<&str>) -> Result<(), String> {
             None => break,
         }
     }
-    if !tls.skipped.is_empty() {
-        let types = tls.skipped.iter().map(|t| t.to_string());
-        let types: Vec<String> = types.collect();
-        eprintln!(
-            "veil: skipped handshake messages of type {}",
-            types.join(", ")
-        );
+    if tls.seen.tickets > 0 {
+        eprintln!("veil: set aside {} NewSessionTicket", tls.seen.tickets);
     }
     Ok(())
+}
+
+/// The roots in ROOTSFILE (chapter 9's reader), checked at --at or now.
+fn load_trust(
+    file: &str,
+    at: Option<&str>,
+) -> Result<veil::tls::verify::Trust, String> {
+    let (roots, _) = read_certs(file)?;
+    let now = time_arg(at)?;
+    Ok(veil::tls::verify::Trust { roots, now })
+}
+
+fn ms(d: std::time::Duration) -> f64 {
+    d.as_secs_f64() * 1000.0
+}
+
+/// How the body's end was found, in words for the log.
+fn framing_name(f: &veil::http::Framing) -> String {
+    use veil::http::Framing;
+    match f {
+        Framing::Empty => "no body".into(),
+        Framing::Length(n) => format!("Content-Length: {n}"),
+        Framing::Chunked => "Transfer-Encoding: chunked".into(),
+        Framing::UntilClose => "until the connection closed".into(),
+    }
+}
+
+/// `veil get URL ROOTSFILE`: one HTTPS request, the page's body on
+/// standard output, and every step of the conversation on standard
+/// error.
+fn get(url: &str, roots: &str) -> Result<(), String> {
+    use std::time::{Duration, Instant};
+    use veil::http::{self, Framing};
+    use veil::tls::conn::End;
+    let (host, port, path) = http::split_url(url)?;
+    let trust = load_trust(roots, None)?;
+    let mut log = |line: String| eprintln!("veil: {line}");
+    let start = Instant::now();
+    let stream = std::net::TcpStream::connect((host.as_str(), port))
+        .map_err(|e| format!("{host}:{port}: {e}"))?;
+    let tcp = start.elapsed();
+    let e = |e: io::Error| e.to_string();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(20)))
+        .map_err(e)?;
+    log(format!(
+        "connected to {} in {:.1} ms",
+        stream.peer_addr().map_err(e)?,
+        ms(tcp)
+    ));
+    let mut tls = veil::tls::client::connect(
+        stream,
+        &host,
+        &["http/1.1"],
+        &trust,
+        &mut log,
+    )
+    .map_err(|e| e.to_string())?;
+    log(format!("handshake: {:.1} ms", ms(start.elapsed() - tcp)));
+
+    let request = http::get_request(&host, &path);
+    tls.send(&request).map_err(e)?;
+    log(format!(
+        "-> GET {path} HTTP/1.1: {} bytes, one record of {} bytes",
+        request.len(),
+        5 + request.len() + 1 + 16
+    ));
+    let mut r = io::BufReader::new(&mut tls);
+    let head = http::read_head(&mut r).map_err(e)?;
+    let framing = Framing::of(&head, true).map_err(e)?;
+    let body = http::read_body(&mut r, &framing).map_err(e)?;
+    log(format!("<- {}", head.start));
+    for name in ["Content-Type", "Location"] {
+        if let Some(v) = head.get(name) {
+            log(format!("   {name}: {v}"));
+        }
+    }
+    log(format!(
+        "   body: {} bytes ({})",
+        body.len(),
+        framing_name(&framing)
+    ));
+    // the server should close now (we said Connection: close): read on
+    // to see how, and whether anything else arrives first
+    let leftover = r.buffer().len();
+    let mut extra = leftover;
+    while let Some(data) = tls.receive().map_err(|e| e.to_string())? {
+        extra += data.len();
+    }
+    let seen = &tls.seen;
+    log(format!(
+        "<- {} records of data ({} bytes), {} NewSessionTicket set \
+         aside, {} KeyUpdate",
+        seen.data_records, seen.data_bytes, seen.tickets, seen.key_updates
+    ));
+    if extra > 0 {
+        log(format!("   {extra} bytes after the body, ignored"));
+    }
+    match tls.end {
+        End::CloseNotify => log("<- close_notify".into()),
+        _ => log("<- connection closed without close_notify".into()),
+    }
+    // RFC 9112 9.8: a client sends close_notify before it closes
+    let _ = tls.close();
+    io::stdout().write_all(&body).map_err(e)
+}
+
+/// The certificates in a PEM file, as DER, in the order they appear.
+fn read_chain(file: &str) -> Result<Vec<Vec<u8>>, String> {
+    let text =
+        std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let chain: Vec<Vec<u8>> = veil::pem::parse(&text)
+        .map_err(|e| format!("{file}: {e}"))?
+        .into_iter()
+        .filter(|(label, _)| label == "CERTIFICATE")
+        .map(|(_, der)| der)
+        .collect();
+    if chain.is_empty() {
+        return Err(format!("{file}: no CERTIFICATE inside"));
+    }
+    Ok(chain)
+}
+
+/// The private key in a PEM file: "PRIVATE KEY" or "EC PRIVATE KEY",
+/// checked against the certificate's public key.
+fn read_identity(
+    cert_file: &str,
+    key_file: &str,
+) -> Result<veil::tls::server::Identity, String> {
+    let chain = read_chain(cert_file)?;
+    let text = std::fs::read_to_string(key_file)
+        .map_err(|e| format!("{key_file}: {e}"))?;
+    let blocks = veil::pem::parse(&text).map_err(|e| e.to_string())?;
+    let (label, der) = blocks
+        .iter()
+        .find(|(label, _)| label.ends_with("PRIVATE KEY"))
+        .ok_or(format!("{key_file}: no PRIVATE KEY inside"))?;
+    let key = veil::ca::KeyPair::from_pem_block(label, der)
+        .map_err(|e| format!("{key_file}: {e}"))?;
+    let leaf = veil::x509::Certificate::from_der(&chain[0])
+        .map_err(|e| format!("{cert_file}: {e}"))?;
+    match &leaf.key {
+        veil::x509::PublicKey::Ec("P-256", point) if *point == key.point => {}
+        _ => return Err(format!("{key_file}: not the key of {cert_file}")),
+    }
+    Ok(veil::tls::server::Identity { chain, key: key.d })
+}
+
+/// The page veil's server sends, with what this connection agreed on.
+fn page(agreed: &veil::tls::server::Agreed, agent: &str) -> String {
+    format!(
+        "<!doctype html>\n<html><head><meta charset=\"utf-8\">\
+         <title>Hello from veil</title></head>\n\
+         <body style=\"font-family: sans-serif; margin: 2em\">\n\
+         <h1>Hello from veil {}</h1>\n\
+         <p>This page came to you over TLS 1.3, sealed with \
+         TLS_AES_128_GCM_SHA256, keys agreed with X25519, the server \
+         proven with ECDSA P-256. All of it is the book's own code.</p>\n\
+         <p>You asked for <b>{}</b>, ALPN {}, with {}.</p>\n\
+         </body></html>\n",
+        veil::VERSION,
+        agreed.name.as_deref().unwrap_or("(no name)"),
+        agreed.protocol.as_deref().unwrap_or("(none)"),
+        agent.replace('&', "&amp;").replace('<', "&lt;")
+    )
+}
+
+/// `veil serve --cert FILE --key FILE [--port N] [--count N]`: an HTTPS
+/// server on 127.0.0.1, one connection at a time; with --count it stops
+/// after that many connections.
+fn serve(args: &[&str]) -> Result<(), String> {
+    let (mut cert, mut key, mut port, mut count) = (None, None, 8443, None);
+    for pair in args.chunks(2) {
+        match pair {
+            ["--cert", f] => cert = Some(*f),
+            ["--key", f] => key = Some(*f),
+            ["--port", n] => port = n.parse().map_err(|_| "bad --port")?,
+            ["--count", n] => {
+                count = Some(n.parse::<usize>().map_err(|_| "bad --count")?)
+            }
+            _ => return Err(USAGE.into()),
+        }
+    }
+    let (Some(cert), Some(key)) = (cert, key) else {
+        return Err("serve needs --cert FILE and --key FILE".into());
+    };
+    let id = read_identity(cert, key)?;
+    let listener = std::net::TcpListener::bind(("127.0.0.1", port))
+        .map_err(|e| format!("127.0.0.1:{port}: {e}"))?;
+    eprintln!(
+        "veil: serving https://localhost:{port}/ on 127.0.0.1 \
+         ({} certificate(s))",
+        id.chain.len()
+    );
+    // --count N: stop after N connections (for scripts)
+    for stream in listener.incoming().take(count.unwrap_or(usize::MAX)) {
+        let stream = stream.map_err(|e| e.to_string())?;
+        if let Err(e) = answer(stream, &id) {
+            eprintln!("veil: connection failed: {e}");
+        }
+    }
+    Ok(())
+}
+
+/// One connection: the handshake, one request, one response, the end.
+fn answer(
+    stream: std::net::TcpStream,
+    id: &veil::tls::server::Identity,
+) -> Result<(), String> {
+    use std::time::Duration;
+    use veil::http::{self, Framing, Head};
+    let e = |e: io::Error| e.to_string();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(e)?;
+    eprintln!("veil: connection from {}", stream.peer_addr().map_err(e)?);
+    let mut log = |line: String| eprintln!("veil: {line}");
+    let (mut tls, agreed) = veil::tls::server::accept(stream, id, &mut log)
+        .map_err(|e| e.to_string())?;
+    let mut r = io::BufReader::new(&mut tls);
+    let request = match http::read_head(&mut r) {
+        Ok(head) => head,
+        Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => {
+            eprintln!("veil: <- the client closed before any request");
+            return Ok(());
+        }
+        Err(err) => return Err(err.to_string()),
+    };
+    let framing = Framing::of(&request, false).map_err(e)?;
+    http::read_body(&mut r, &framing).map_err(e)?;
+    let agent = request.get("User-Agent").unwrap_or("no User-Agent");
+    eprintln!("veil: <- {} ({agent})", request.start);
+    let (status, body) = match request.start.split(' ').nth(1) {
+        Some("/") => ("200 OK", page(&agreed, agent)),
+        _ => ("404 Not Found", "Only / lives here.\n".to_string()),
+    };
+    let mut head = Head {
+        start: format!("HTTP/1.1 {status}"),
+        headers: vec![
+            ("Content-Type".into(), "text/html; charset=utf-8".into()),
+            ("Server".into(), format!("veil/{}", veil::VERSION)),
+            ("Connection".into(), "close".into()),
+        ],
+    };
+    let mut out = Vec::new();
+    http::write_message(&mut out, &mut head, body.as_bytes()).map_err(e)?;
+    tls.send(&out).map_err(e)?;
+    tls.close().map_err(e)?;
+    eprintln!(
+        "veil: -> {status}, {} bytes of page; close_notify",
+        body.len()
+    );
+    // let the client finish (its own close_notify) before the socket goes
+    while let Ok(Some(_)) = tls.receive() {}
+    Ok(())
+}
+
+/// `veil proxy PORT HOST ROOTSFILE [--count N]`: plain HTTP in on
+/// 127.0.0.1:PORT, HTTPS out to HOST with veil. Each request goes out
+/// on a connection of its own, with its Host set to HOST.
+fn proxy(
+    port: &str,
+    host: &str,
+    roots: &str,
+    count: Option<&str>,
+) -> Result<(), String> {
+    let port: u16 = port.parse().map_err(|_| format!("port {port}"))?;
+    let count: Option<usize> = match count {
+        Some(n) => Some(n.parse().map_err(|_| "bad --count")?),
+        None => None,
+    };
+    let trust = load_trust(roots, None)?;
+    let listener = std::net::TcpListener::bind(("127.0.0.1", port))
+        .map_err(|e| format!("127.0.0.1:{port}: {e}"))?;
+    eprintln!("veil: http://127.0.0.1:{port}/ -> https://{host}/");
+    // --count N: stop after N connections (for scripts)
+    for stream in listener.incoming().take(count.unwrap_or(usize::MAX)) {
+        let stream = stream.map_err(|e| e.to_string())?;
+        if let Err(e) = forward(stream, host, &trust) {
+            eprintln!("veil: request failed: {e}");
+        }
+    }
+    Ok(())
+}
+
+/// One request through the proxy, and its response back.
+fn forward(
+    mut plain: std::net::TcpStream,
+    host: &str,
+    trust: &veil::tls::verify::Trust,
+) -> Result<(), String> {
+    use std::time::Duration;
+    use veil::http::{self, Framing};
+    let e = |e: io::Error| e.to_string();
+    plain
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .map_err(e)?;
+    let mut r = io::BufReader::new(&mut plain);
+    let mut head = http::read_head(&mut r).map_err(e)?;
+    let framing = Framing::of(&head, false).map_err(e)?;
+    let body = http::read_body(&mut r, &framing).map_err(e)?;
+    head.set("Host", host);
+    head.set("Connection", "close");
+    let target = head.start.clone();
+
+    let stream = std::net::TcpStream::connect((host, 443))
+        .map_err(|e| format!("{host}: {e}"))?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(60)))
+        .map_err(e)?;
+    let mut quiet = |_: String| {};
+    let mut tls = veil::tls::client::connect(
+        stream,
+        host,
+        &["http/1.1"],
+        trust,
+        &mut quiet,
+    )
+    .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    http::write_message(&mut out, &mut head, &body).map_err(e)?;
+    tls.send(&out).map_err(e)?;
+    let mut tr = io::BufReader::new(&mut tls);
+    let mut reply = http::read_head(&mut tr).map_err(e)?;
+    let reply_framing = Framing::of(&reply, true).map_err(e)?;
+    let reply_body = http::read_body(&mut tr, &reply_framing).map_err(e)?;
+    let _ = tls.close();
+    eprintln!(
+        "veil: {target}: {} bytes -> {}: {} bytes ({})",
+        body.len(),
+        reply.start,
+        reply_body.len(),
+        framing_name(&reply_framing)
+    );
+    reply.set("Connection", "close");
+    http::write_message(&mut plain, &mut reply, &reply_body).map_err(e)
 }

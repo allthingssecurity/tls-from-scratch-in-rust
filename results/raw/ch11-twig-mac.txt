@@ -1,0 +1,17 @@
+# twig clone through veil proxy, then git fsck. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; curl 8.7.1; 2026-12-09 07:52 UTC
+## twig --version: twig 0.13.0
+## veil proxy 8080 github.com roots.pem
+## twig clone http://127.0.0.1:8080/octocat/Hello-World.git hello
+Cloning into 'hello'...
+Received 13 objects (0 as deltas) in a pack of 1586 bytes
+## what veil proxy printed
+veil: http://127.0.0.1:8080/ -> https://github.com/
+veil: GET /octocat/Hello-World.git/info/refs?service=git-upload-pack HTTP/1.1: 0 bytes -> HTTP/1.1 200 OK: 191 bytes (Transfer-Encoding: chunked)
+veil: POST /octocat/Hello-World.git/git-upload-pack HTTP/1.1: 167 bytes -> HTTP/1.1 200 OK: 282 bytes (Transfer-Encoding: chunked)
+veil: POST /octocat/Hello-World.git/git-upload-pack HTTP/1.1: 260 bytes -> HTTP/1.1 200 OK: 1613 bytes (Transfer-Encoding: chunked)
+## git -C hello fsck --full; echo $?
+0
+## git -C hello log --oneline
+7fd1a60 Merge pull request #6 from Spaceghost/patch-1
+7629413 New line at end of file. --Signed off by Spaceghost
+553c207 first commit

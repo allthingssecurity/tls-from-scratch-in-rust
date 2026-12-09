@@ -6,19 +6,30 @@ use crate::tls::wire::{DecodeError, Reader, put_list};
 
 pub const CLIENT_HELLO: u8 = 1;
 pub const SERVER_HELLO: u8 = 2;
+pub const NEW_SESSION_TICKET: u8 = 4;
 pub const ENCRYPTED_EXTENSIONS: u8 = 8;
 pub const CERTIFICATE: u8 = 11;
 pub const CERTIFICATE_VERIFY: u8 = 15;
 pub const FINISHED: u8 = 20;
+pub const KEY_UPDATE: u8 = 24;
 
 pub const TLS_AES_128_GCM_SHA256: u16 = 0x1301;
 pub const X25519: u16 = 0x001d;
 pub const TLS13: u16 = 0x0304;
 
+/// RFC 9846 4.2.3: a ServerHello with this random, SHA-256 of
+/// "HelloRetryRequest", is a request to say hello again.
+pub const HELLO_RETRY_REQUEST: [u8; 32] = [
+    0xcf, 0x21, 0xad, 0x74, 0xe5, 0x9a, 0x61, 0x11, 0xbe, 0x1d, 0x8c, 0x02,
+    0x1e, 0x65, 0xb8, 0x91, 0xc2, 0xa2, 0x11, 0x16, 0x7a, 0xbb, 0x8c, 0x5e,
+    0x07, 0x9e, 0x09, 0xe2, 0xc8, 0xa8, 0x33, 0x9c,
+];
+
 // extension numbers (RFC 9846 4.3)
 pub const SERVER_NAME: u16 = 0;
 pub const SUPPORTED_GROUPS: u16 = 10;
 pub const SIGNATURE_ALGORITHMS: u16 = 13;
+pub const ALPN: u16 = 16;
 pub const SUPPORTED_VERSIONS: u16 = 43;
 pub const KEY_SHARE: u16 = 51;
 
@@ -40,6 +51,8 @@ pub fn type_name(t: u8) -> &'static str {
         CERTIFICATE => "Certificate",
         CERTIFICATE_VERIFY => "CertificateVerify",
         FINISHED => "Finished",
+        NEW_SESSION_TICKET => "NewSessionTicket",
+        KEY_UPDATE => "KeyUpdate",
         _ => "a message veil does not use",
     }
 }
@@ -51,6 +64,7 @@ pub fn extension_name(t: u16) -> String {
         SIGNATURE_ALGORITHMS => "signature_algorithms".into(),
         SUPPORTED_VERSIONS => "supported_versions".into(),
         KEY_SHARE => "key_share".into(),
+        ALPN => "application_layer_protocol_negotiation".into(),
         _ => format!("extension {t}"),
     }
 }
@@ -62,7 +76,7 @@ pub fn message(msg_type: u8, body: &[u8]) -> Vec<u8> {
     out
 }
 
-fn extension(out: &mut Vec<u8>, ext_type: u16, data: &[u8]) {
+pub fn extension(out: &mut Vec<u8>, ext_type: u16, data: &[u8]) {
     out.extend_from_slice(&ext_type.to_be_bytes());
     put_list(out, 2, data);
 }
@@ -74,6 +88,7 @@ pub fn client_hello(
     session_id: &[u8],
     x25519_public: &[u8; 32],
     host: &str,
+    protocols: &[&str],
 ) -> Vec<u8> {
     let mut body = vec![0x03, 0x03]; // legacy_version: an old number, 3.3
     body.extend_from_slice(random);
@@ -105,9 +120,23 @@ pub fn client_hello(
     let mut names = Vec::new();
     put_list(&mut names, 2, &name);
     extension(&mut ext, SERVER_NAME, &names);
+    if !protocols.is_empty() {
+        extension(&mut ext, ALPN, &protocol_list(protocols));
+    }
 
     put_list(&mut body, 2, &ext);
     message(CLIENT_HELLO, &body)
+}
+
+/// RFC 7301 3.1: ALPN's list of names, each with a 1-byte length.
+pub fn protocol_list(protocols: &[&str]) -> Vec<u8> {
+    let mut names = Vec::new();
+    for p in protocols {
+        put_list(&mut names, 1, p.as_bytes());
+    }
+    let mut list = Vec::new();
+    put_list(&mut list, 2, &names);
+    list
 }
 
 /// What veil needs from a ServerHello.
@@ -169,6 +198,24 @@ pub fn parse_encrypted_extensions(
         exts.list(2, "extension data")?;
     }
     Ok(types)
+}
+
+/// RFC 7301 3.1: the one protocol the server picked from the client's
+/// ALPN list, if it answered at all.
+pub fn chosen_protocol(body: &[u8]) -> Result<Option<String>, DecodeError> {
+    let mut r = Reader::new(body);
+    let mut exts = r.list(2, "extensions")?;
+    while !exts.is_empty() {
+        let ext_type = exts.u16("extension type")?;
+        let mut data = exts.list(2, "extension data")?;
+        if ext_type == ALPN {
+            let mut list = data.list(2, "protocol_name_list")?;
+            let name = list.list(1, "protocol_name")?.rest();
+            list.end("ALPN: exactly one name")?;
+            return Ok(Some(String::from_utf8_lossy(name).into_owned()));
+        }
+    }
+    Ok(None)
 }
 
 /// RFC 9846 4.5.1: the server's certificates, its own first, as DER.
@@ -269,7 +316,7 @@ mod tests {
 
     #[test]
     fn client_hello_length() {
-        let ch = client_hello(&[0; 32], &[0; 32], &[9; 32], "localhost");
+        let ch = client_hello(&[0; 32], &[0; 32], &[9; 32], "localhost", &[]);
         // 4 header + 2 + 32 + 33 + 4 + 2 + 2 extension list length,
         // then the five extensions: 7 + 8 + 42 + 18 + 18
         assert_eq!(

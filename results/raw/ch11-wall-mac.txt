@@ -1,0 +1,26 @@
+# Chapter 10's veil connect against example.com. mac: Darwin 27.2.0, arm64; rustc 1.100.1 (20ddd0171 2026-11-25); OpenSSL 3.6.2; curl 8.7.1; 2026-12-09 07:52 UTC
+## printf 'hello\n' | veil connect example.com:443 roots.pem
+veil: -> ClientHello, 174 bytes
+veil: <- ServerHello: TLS_AES_128_GCM_SHA256, x25519
+veil: <- EncryptedExtensions: server_name
+veil: <- Certificate: 4 certificate(s)
+veil: <- CertificateVerify: ecdsa_secp256r1_sha256, valid
+veil: <- Finished: equal to veil's own
+veil: -> Finished
+veil: handshake done; type a line
+veil: -> 6 bytes, sealed
+HTTP/1.1 400 Bad Request
+Server: cloudflare
+Date: ...
+Content-Type: text/html
+Content-Length: 155
+Connection: close
+CF-RAY: ...
+
+<html>
+<head><title>400 Bad Request</title></head>
+<body>
+<center><h1>400 Bad Request</h1></center>
+<hr><center>cloudflare</center>
+</body>
+</html>

@@ -5,7 +5,7 @@ use crate::chain;
 use crate::hashalg::HashAlg;
 use crate::time::Time;
 use crate::tls::alert;
-use crate::tls::client::TlsError;
+use crate::tls::conn::TlsError;
 use crate::x509::{self, Certificate, PublicKey, SigAlg};
 
 /// What the client trusts: its roots, and the moment it checks dates at.
