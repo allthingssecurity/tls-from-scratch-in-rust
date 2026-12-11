@@ -1,0 +1,156 @@
+# Before you start: a fresh Ubuntu 24.04 VM (Lima, 2 CPUs, 4 GiB, nothing added), 2026-12-11.
+# Run as a newcomer: rustup before the build tools (to record the linker error), then build-essential,
+# then this book's ch01. Lines of download progress removed.
+
+##### machine  (01:14:36 UTC)
+$ cat /etc/os-release | head -1; uname -m; nproc
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+aarch64
+2
+[exit 0, 0 s]
+$ cc --version
+bash: line 1: cc: command not found
+[exit 127, 0 s]
+
+##### rustup (before any build tools)  (01:14:36 UTC)
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+info: downloading installer
+info: profile set to default
+info: default host tuple is aarch64-unknown-linux-gnu
+info: syncing channel updates for stable-aarch64-unknown-linux-gnu
+info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+info: downloading 6 components
+info: default toolchain set to stable-aarch64-unknown-linux-gnu
+
+  stable-aarch64-unknown-linux-gnu installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+
+
+Rust is installed now. Great!
+
+To get started you may need to restart your current shell.
+This would reload your PATH environment variable to include
+Cargo's bin directory ($HOME/.cargo/bin).
+
+To configure your current shell, you need to source the
+corresponding env file under $HOME/.cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. "$HOME/.cargo/env" # For sh/ash/dash/pdksh/bash
+cargo:rerun-if-env-changed=CC_aarch64-unknown-linux-gnu
+CC_aarch64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_aarch64_unknown_linux_gnu
+CC_aarch64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:warning=Compiler family detection failed due to error: ToolNotFound: failed to find tool "cc": No such file or directory (os error 2)
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_aarch64_unknown_linux_gnu
+CFLAGS_aarch64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_aarch64-unknown-linux-gnu
+CFLAGS_aarch64-unknown-linux-gnu = None
+warn: no default linker (`cc`) was found in your PATH
+warn: many Rust crates require a system C toolchain to build
+[exit 0, 21 s]
+$ cargo --version; rustc --version; rustup --version
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.100.1 (20ddd0171 2026-11-25)`
+[exit 0, 0 s]
+
+##### first build without a C linker (tls ch01)  (01:14:57 UTC)
+$ git clone -q https://github.com/allthingssecurity/tls-from-scratch-in-rust tls
+[exit 0, 1 s]
+$ cd tls && git checkout ch01
+Note: switching to 'ch01'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 2d5693e Chapter 1: Anyone can read it
+[exit 0, 0 s]
+$ cd tls/code/veil && cargo run -q --bin relay -- 7400 7401
+info: syncing channel updates for 1.100.1-aarch64-unknown-linux-gnu
+info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+info: downloading 5 components
+warn: the missing active toolchain `1.100.1-aarch64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+error: linker `cc` not found
+  |
+  = note: No such file or directory (os error 2)
+
+error: could not compile `veil` (bin "relay") due to 1 previous error
+[exit 101, 23 s]
+
+##### build tools  (01:15:21 UTC)
+$ sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential git curl >/tmp/apt.log 2>&1; tail -1 /tmp/apt.log; cc --version | head -1; git --version; curl --version | head -1
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+git version 2.43.0
+curl 8.5.0 (aarch64-unknown-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
+[exit 0, 35 s]
+
+##### TLS book  (01:15:56 UTC)
+$ cd tls/code/veil && cargo build -q
+[exit 0, 0 s]
+$ cd tls/code/veil && rustup show active-toolchain
+1.100.1-aarch64-unknown-linux-gnu (overridden by '~/tls/code/veil/rust-toolchain.toml')
+[exit 0, 0 s]
+$ printf 'user alice\npassword tulip-river-42\n' | nc -N 127.0.0.1 7400
+[exit 0, 0 s]
+Terminated
+--- relay terminal:
+relay: listening on 127.0.0.1:7400, passing to 7401
+relay: connection 1
+Alice -> Bob, 35 bytes
+  0000  75 73 65 72 20 61 6c 69 63 65 0a 70 61 73 73 77  user alice.passw
+  0010  6f 72 64 20 74 75 6c 69 70 2d 72 69 76 65 72 2d  ord tulip-river-
+  0020  34 32 0a                                         42.
+--- Bob terminal:
+user alice
+password tulip-river-42
+$ cd tls/code/veil && cargo run -q -- keygen 64 key.bin && xxd key.bin | head -2
+error: `cargo run` could not determine which binary to run. Use the `--bin` option to specify a binary, or the `default-run` manifest key.
+available binaries: cribdrag, relay, veil
+[exit 101, 0 s]
+
+
+##### a terminal opened before Rust was installed
+$ env -i HOME=$HOME PATH=/usr/bin:/bin bash --norc -i -c 'cargo --version'
+bash: cargo: command not found
+
+##### tools that came with the image
+$ openssl version; command -v nc xxd
+OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+/usr/bin/nc
+/usr/bin/xxd

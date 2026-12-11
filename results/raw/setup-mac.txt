@@ -1,0 +1,185 @@
+# Before you start: the author's Mac, Rust installed afresh into a scratch folder (CARGO_HOME, RUSTUP_HOME),
+# 2026-12-11. The Command Line Tools were already installed. Lines of download progress removed.
+$ sw_vers; uname -m
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+arm64
+[exit 0, 0 s]
+$ xcode-select -p; xcode-select --install
+/Library/Developer/CommandLineTools
+xcode-select: note: Command line tools are already installed. Use "Software Update" in System Settings or the softwareupdate command line interface to install updates
+[exit 1, 0 s]
+$ cc --version | head -2; git --version
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+git version 2.54.0 (Apple Git-157)
+[exit 0, 0 s]
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+info: downloading installer
+info: profile set to default
+info: default host tuple is aarch64-apple-darwin
+info: syncing channel updates for stable-aarch64-apple-darwin
+info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+info: downloading 6 components
+info: default toolchain set to stable-aarch64-apple-darwin
+
+  stable-aarch64-apple-darwin installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+
+
+Rust is installed now. Great!
+
+To get started you need Cargo's bin directory 
+(~/scratch/cargo/bin)
+in your PATH
+environment variable. This has not been done automatically.
+
+To configure your current shell, you need to source
+the corresponding env file under 
+~/scratch/cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. 
+"~/scratch/cargo/env"
+# For sh/ash/dash/pdksh/bash/zsh
+source 
+"~/scratch/cargo/env.tcsh"
+# For tcsh
+[exit 0, 28 s]
+$ cargo --version; rustup --version; rustup toolchain list
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.100.1 (20ddd0171 2026-11-25)`
+stable-aarch64-apple-darwin (active, default)
+[exit 0, 0 s]
+$ git clone -q https://github.com/allthingssecurity/tls-from-scratch-in-rust ~/scratch/tls && cd ~/scratch/tls && git checkout ch01
+Note: switching to 'ch01'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 2d5693e Chapter 1: Anyone can read it
+[exit 0, 2 s]
+$ cd ~/scratch/tls/code/veil && cat rust-toolchain.toml && cargo --version
+# The compiler every chapter is built and tested with: stable Rust, the
+# version on the author's Mac. rustup reads this file and installs the
+# toolchain the first time cargo runs in this folder. code/lab/env.sh (RUST)
+# names the same version.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+info: syncing channel updates for 1.100.1-aarch64-apple-darwin
+info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+info: downloading 5 components
+warn: the missing active toolchain `1.100.1-aarch64-apple-darwin` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+[exit 0, 30 s]
+$ rustup toolchain list
+stable-aarch64-apple-darwin (active, default)
+1.100.1-aarch64-apple-darwin
+[exit 0, 0 s]
+$ cd ~/scratch/tls/code/veil && nice -n 10 cargo build -q -j 2 && ls target/debug/relay
+target/debug/relay
+[exit 0, 2 s]
+$ cd ~/scratch/tls/code/veil && cargo run -q -- keygen 64 key.bin && xxd key.bin | head -2
+error: `cargo run` could not determine which binary to run. Use the `--bin` option to specify a binary, or the `default-run` manifest key.
+available binaries: cribdrag, relay, veil
+[exit 101, 0 s]
+
+##### the installer's question (interactive run, answered with no input, so nothing was installed)
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+info: downloading installer
+
+Welcome to Rust!
+
+This will download and install the official compiler for the Rust
+programming language, and its package manager, Cargo.
+
+Rustup metadata and toolchains will be installed into the Rustup
+home directory, located at:
+
+  ~/scratch/rustup
+
+This can be modified with the RUSTUP_HOME environment variable.
+
+The Cargo home directory is located at:
+
+  ~/scratch/cargo
+
+This can be modified with the CARGO_HOME environment variable.
+
+The cargo, rustc, rustup and other commands will be added to
+Cargo's bin directory, located at:
+
+  ~/scratch/cargo/bin
+
+This path will then be added to your PATH environment variable by
+modifying the profile files located at:
+
+  ~/.profile
+  ~/.bash_profile
+  ~/.bashrc
+  ~/.zshenv
+  ~/.tcshrc
+
+You can uninstall at any time with rustup self uninstall and
+these changes will be reverted.
+
+Current installation options:
+
+
+    default host tuple: aarch64-apple-darwin
+     default toolchain: stable (default)
+               profile: default
+  modify PATH variable: yes
+
+1) Proceed with standard installation (default - just press enter)
+2) Customize installation
+3) Cancel installation
+>error: unable to read from stdin for confirmation: no lines found from stdin
+
+##### a second scratch clone at ch01, with the author's own Rust
+$ cargo run -q --bin veil -- keygen 64 key.bin && xxd key.bin | head -2
+00000010: e9f6 4b08 bc29 7f6c e48c 77f2 f79a 4e7a  ..K..).l..w...Nz
+[exit 0]
+$ cargo run -q -- keygen 64 key.bin
+error: `cargo run` could not determine which binary to run. Use the `--bin` option to specify a binary, or the `default-run` manifest key.
+available binaries: cribdrag, relay, veil
+[exit 101]
+$ (first relay running) cargo run -q --bin relay -- 7400 7401
+relay: port 7400 is taken by another program
+[exit 1]
+$ git checkout ch02   (after editing code/veil/veil/src/main.rs)
+error: Your local changes to the following files would be overwritten by checkout:
+	code/veil/veil/src/main.rs
+Please commit your changes or stash them before you switch branches.
+Aborting
+[exit 1]
+$ git stash && git checkout ch02
+Saved working directory and index state WIP on (no branch): 2d5693e Chapter 1: Anyone can read it
+[exit 0]
+stash@{0}: WIP on (no branch): 2d5693e Chapter 1: Anyone can read it
+
+$ /usr/bin/openssl version
+LibreSSL 3.3.6
+$ "$(brew --prefix openssl@3)/bin/openssl" version
+OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)
+
+$ env -i PATH=/usr/bin:/bin zsh -f -i -c 'cargo --version'   (zsh, no Rust on the PATH)
+zsh:1: command not found: cargo

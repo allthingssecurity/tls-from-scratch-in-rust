@@ -13,7 +13,14 @@ results. Every chapter ran on a Mac and on Linux; `results/raw/` holds the outpu
 
 ## Getting started
 
-Install Rust (https://rustup.rs), then:
+You need, on macOS or Linux:
+
+- **Build tools with a C linker (`cc`)**: `xcode-select --install` on a Mac; `sudo apt install build-essential` on Ubuntu or Debian. Without them every build stops with ``linker `cc` not found``.
+- **git**: comes with the Mac's Command Line Tools; `sudo apt install git` on Linux.
+- **Rust through rustup**: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh` (https://rustup.rs), then open a new terminal.
+- **`nc` and `xxd`** for chapter 1 (they come with macOS and Ubuntu), and **OpenSSL 3** from chapter 2 (`brew install openssl@3` on a Mac; Linux's own openssl 3).
+
+The book's "Before you start" section walks through each step from an empty machine. Then:
 
 ```
 git clone https://github.com/allthingssecurity/tls-from-scratch-in-rust
