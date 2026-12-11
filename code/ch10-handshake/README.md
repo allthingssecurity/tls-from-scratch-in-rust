@@ -52,7 +52,7 @@ openssl s_server -accept 127.0.0.1:8443 -tls1_3 -cert localhost.pem \
 and connect from another:
 
 ```
-printf 'Hello from veil\n' | cargo run -q -- connect localhost:8443 ourroot.pem
+printf 'Hello from veil\n' | cargo run -q --bin veil -- connect localhost:8443 ourroot.pem
 ```
 
 `veil connect HOST:PORT ROOTSFILE --at TIME` checks the certificate's

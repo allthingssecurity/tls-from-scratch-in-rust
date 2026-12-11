@@ -61,9 +61,9 @@ the key file does not exist yet. `run.sh` writes the book's two fixed test
 keys first, so the certificates' bytes repeat on any machine:
 
 ```
-cargo run -q -- ca key ourroot.key \
+cargo run -q --bin veil -- ca key ourroot.key \
   5e2bb27e7431dd82420c6f7bb2938d8ba49d1ccb87899af535ba39d08492079c
-cargo run -q -- ca key localhost.key \
+cargo run -q --bin veil -- ca key localhost.key \
   ab749776bce3bb3d77ba31bc5f420a5adfa0c32b94cf4a6aa69dc00aa97e7c3e
 ```
 
